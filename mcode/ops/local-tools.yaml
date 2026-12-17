@@ -1,0 +1,17 @@
+# MiniMax Code local tools guidance
+# EVENT-SELECTED OPERATION CARD. Only `roles/triggers.yaml` selects this file.
+# Every `applies_after_event_selection` condition constrains an already selected card and grants no read.
+
+rules:
+  - prefer the native `grep` and `glob` tools for search; use `rg` through `bash` only for flags they do not expose
+  - issue independent reads together; where the session exposes the tools only inside `run_code`, call them as `tools.<name>(args)` in one `Promise.all`
+  - keep shell commands simple and inspectable
+  - use `bash` for repository inspection and verification
+  - request escalation only when sandbox limits block required work
+  - read all `agent_reads` in one parallel batch; narrow a search by path or file pattern before reading content; read a region with `read` `offset`/`limit`; never re-read an unchanged file — `laws.context_economy`
+
+patterns:
+  repository_scan: "glob(pattern=\"<glob>\", path=\"<path>\")"
+  text_search: "grep(pattern=\"<pattern>\", path=\"<path>\")"
+  targeted_read: "read(path=\"<file>\", offset=<start>, limit=<count>)"
+  shell_fallback: "rg -n \"<pattern>\" <path>"

@@ -1,0 +1,18 @@
+# 1csrv-postgres — MiniMax Code tooling contract
+
+# EVENT-SELECTED TOOL MECHANICS. This card grants no reads and contains no router.
+
+template_version: v1.7.118
+
+meta:
+  workspace: local
+  preferred_search: grep
+  read_tool: read
+  edit_tool: edit
+  write_tool: write
+  shell_tool: bash
+  agent_tool: task
+  search_tools: [grep, glob]
+  parallelism: >-
+    Independent calls go together; where the session exposes a tool only inside `run_code`, call it
+    as `tools.<name>(args)` and await the independent calls in one `Promise.all`.
