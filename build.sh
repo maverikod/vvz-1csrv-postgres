@@ -4,8 +4,19 @@ set +x
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 ENV_FILE="$ROOT/.env"
-IMAGE="docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r2"
+# Единственный источник версии проекта — файл VERSION в корне репозитория.
+VERSION_FILE="$ROOT/VERSION"
+[[ -f "$VERSION_FILE" ]] || { echo "Missing $VERSION_FILE" >&2; exit 1; }
+VERSION="$(tr -d '[:space:]' < "$VERSION_FILE")"
+[[ -n "$VERSION" ]] || { echo "Empty version in $VERSION_FILE" >&2; exit 1; }
+IMAGE="docker.io/vasilyvz/vvz-1csrv-postgres:${VERSION}"
 PINNED_DIGEST="sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18"
+
+# Режим печати: без сборки образа, без публикации, без изменения VERSION.
+case "${1:-}" in
+  --print-version) printf '%s\n' "$VERSION"; exit 0 ;;
+  --print-image) printf '%s\n' "$IMAGE"; exit 0 ;;
+esac
 
 docker build --pull=false -f "$ROOT/Dockerfile.8.3.27" -t "$IMAGE" "$ROOT"
 

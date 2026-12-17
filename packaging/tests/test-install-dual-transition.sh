@@ -3,7 +3,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 HELPER="$ROOT/packaging/install-dual-1c.sh"
-DEB="$ROOT/packaging/vvz-1csrv-postgres-8327_1.0.20_all.deb"
+# Версия проекта — только из единого файла VERSION в корне репозитория.
+VERSION_FILE="$ROOT/VERSION"
+[[ -f "$VERSION_FILE" ]] || { echo "Missing $VERSION_FILE" >&2; exit 1; }
+VERSION="$(tr -d '[:space:]' < "$VERSION_FILE")"
+[[ -n "$VERSION" ]] || { echo "Empty version in $VERSION_FILE" >&2; exit 1; }
+DEB="$ROOT/packaging/vvz-1csrv-postgres-8327_${VERSION}_all.deb"
 ROLLBACK_DEB="$ROOT/packaging/vvz-1csrv-postgres-8327_1.0.18_all.deb"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -170,7 +175,7 @@ case "$cmd" in
     event "dpkg -i $(basename "$2")"
     if [[ "$2" == "$DEB" ]]; then
       [[ "$(get dpkg_fail)" != true ]] || exit 42
-      put package_version 1.0.20
+      put package_version "$VERSION"
       put target_exists true; put target_running true; put dual_active active
       put dualactive_exists true; put dualactive_running "$(get postinstall_dual_running)"
       put network_owner_mode "$(get postinstall_owner)"

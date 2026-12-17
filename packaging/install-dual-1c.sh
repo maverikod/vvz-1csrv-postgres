@@ -2,7 +2,12 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEB="${VVZ_DUAL_DEB:-$ROOT/packaging/vvz-1csrv-postgres-8327_1.0.20_all.deb}"
+# Версия проекта — только из единого файла VERSION в корне репозитория.
+VERSION_FILE="$ROOT/VERSION"
+[[ -f "$VERSION_FILE" ]] || { echo "Missing $VERSION_FILE" >&2; exit 1; }
+VERSION="$(tr -d '[:space:]' < "$VERSION_FILE")"
+[[ -n "$VERSION" ]] || { echo "Empty version in $VERSION_FILE" >&2; exit 1; }
+DEB="${VVZ_DUAL_DEB:-$ROOT/packaging/vvz-1csrv-postgres-8327_${VERSION}_all.deb}"
 ROLLBACK_DEB="${VVZ_ROLLBACK_DEB:-$ROOT/packaging/vvz-1csrv-postgres-8327_1.0.18_all.deb}"
 OLD_VAR="${VVZ_OLD_VAR:-/var/pgsql1c}"
 OLD_ETC="${VVZ_OLD_ETC:-/etc/pgsql1c}"
@@ -211,7 +216,7 @@ snapshot_verify() {
   [[ "$(identity_value schema "$identity")" == vvz-transition/v1 ]] || return 1
   [[ "$(identity_value snapshot "$identity")" == "$snapshot" ]] || return 1
   [[ "$(identity_value snapshot_sha256 "$identity")" == "$(sha256sum "$snapshot/old-storage.tar" | awk '{print $1}')" ]] || return 1
-  [[ "$(identity_value package_version "$identity")" == 1.0.20 ]] || return 1
+  [[ "$(identity_value package_version "$identity")" == "$VERSION" ]] || return 1
   [[ "$(identity_value package_sha256 "$identity")" == "$(sha256sum "$DEB" | awk '{print $1}')" ]] || return 1
 }
 
@@ -273,7 +278,7 @@ create_transition_snapshot() {
     echo "snapshot=$BACKUP"
     echo "snapshot_sha256=$(sha256sum "$BACKUP/old-storage.tar" | awk '{print $1}')"
     echo "package=$PACKAGE_NAME"
-    echo 'package_version=1.0.20'
+    echo "package_version=$VERSION"
     echo "package_sha256=$(sha256sum "$DEB" | awk '{print $1}')"
     echo "rollback_version=$(dpkg-deb -f "$ROLLBACK_DEB" Version)"
     echo "rollback_sha256=$(sha256sum "$ROLLBACK_DEB" | awk '{print $1}')"
@@ -528,17 +533,17 @@ if [[ "$(package_version)" == 1.0.19 ]]; then
   [[ ! -e "$MANUAL_MARKER" ]] || { echo "Manual recovery is still required: $MANUAL_MARKER" >&2; exit 1; }
   [[ -f "$DEB" ]] || { echo "Missing package: $DEB" >&2; exit 1; }
   [[ "$(dpkg-deb -f "$DEB" Package)" == "$PACKAGE_NAME" ]] || { echo "Wrong package artifact" >&2; exit 1; }
-  [[ "$(dpkg-deb -f "$DEB" Version)" == 1.0.20 ]] || { echo "Wrong package version" >&2; exit 1; }
+  [[ "$(dpkg-deb -f "$DEB" Version)" == "$VERSION" ]] || { echo "Wrong package version" >&2; exit 1; }
   systemctl is-active --quiet "$DUAL_UNIT" || { echo "The 1.0.19 dual service is not active" >&2; exit 1; }
   "$VERIFY_CMD"
   if ! dpkg --force-confold -i "$DEB"; then
     echo "Upgrade failed. The package attempted to restore the previous pinned image; inspect $DUAL_UNIT before retrying." >&2
     exit 1
   fi
-  [[ "$(package_version)" == 1.0.20 ]] || { echo "Installed package version is not 1.0.20" >&2; exit 1; }
+  [[ "$(package_version)" == "$VERSION" ]] || { echo "Installed package version is not $VERSION" >&2; exit 1; }
   systemctl is-active --quiet "$DUAL_UNIT"
   "$VERIFY_CMD"
-  echo "Dual stack upgraded from 1.0.19 to 1.0.20; existing cold rollback snapshots were preserved."
+  echo "Dual stack upgraded from 1.0.19 to $VERSION; existing cold rollback snapshots were preserved."
   exit 0
 fi
 
@@ -549,7 +554,7 @@ cleanup_transaction_markers
 [[ ! -e "$MANUAL_MARKER" ]] || { echo "Manual recovery is still required: $MANUAL_MARKER" >&2; exit 1; }
 [[ -f "$DEB" ]] || { echo "Missing package: $DEB" >&2; exit 1; }
 [[ "$(dpkg-deb -f "$DEB" Package)" == "$PACKAGE_NAME" ]] || { echo "Wrong package artifact" >&2; exit 1; }
-[[ "$(dpkg-deb -f "$DEB" Version)" == 1.0.20 ]] || { echo "Wrong package version" >&2; exit 1; }
+[[ "$(dpkg-deb -f "$DEB" Version)" == "$VERSION" ]] || { echo "Wrong package version" >&2; exit 1; }
 [[ -f "$ROLLBACK_DEB" && "$(dpkg-deb -f "$ROLLBACK_DEB" Version)" == 1.0.18 ]] || { echo "Wrong rollback package artifact" >&2; exit 1; }
 preflight_storage
 [[ ! -e "$BACKUP" ]] || { echo "Snapshot destination already exists: $BACKUP" >&2; exit 1; }
@@ -624,14 +629,14 @@ if [[ "$OLD_EXISTS" == true ]] && ! container_exists "$OLD_CONTAINER"; then "$OL
 container_exists "$OLD_CONTAINER" || { echo "Preserved old stopped container was not recreated" >&2; exit 1; }
 container_running "$OLD_CONTAINER" && { echo "Preserved old container unexpectedly running" >&2; exit 1; }
 dual_endpoint_ownership_matches || { echo "Active endpoint ownership for $NETWORK_IP is not exactly the verified dual container" >&2; exit 1; }
-[[ "$(package_version)" == 1.0.20 ]] || { echo "Installed package version is not 1.0.20" >&2; exit 1; }
+[[ "$(package_version)" == "$VERSION" ]] || { echo "Installed package version is not $VERSION" >&2; exit 1; }
 snapshot_verify "$BACKUP" || { echo "Transition snapshot verification failed after install" >&2; exit 1; }
 cleanup_transaction_markers
 {
   echo 'schema=vvz-transition-complete/v1'
   echo "transaction_id=$TRANSACTION_ID"
   echo "snapshot=$BACKUP"
-  echo 'package_version=1.0.20'
+  echo "package_version=$VERSION"
 } >"$COMPLETE_MARKER"
 rm -f "$MANUAL_MARKER"
 COMMITTED=1

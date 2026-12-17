@@ -23,7 +23,7 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-VVZ_IMAGE=docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r2@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18
+VVZ_IMAGE=docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18
 
 echo "vvz-1csrv-postgres-8327: unconditional pull of pinned dual image." >&2
 docker pull "$VVZ_IMAGE" || {

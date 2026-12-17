@@ -2,7 +2,7 @@ name: ${COMPOSE_PROJECT_NAME:-vvz-1csrv-postgres-8327}
 services:
   app:
     restart: unless-stopped
-    image: ${VVZ_IMAGE:-docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r2@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18}
+    image: ${VVZ_IMAGE:-docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18}
     hostname: ${ONEC_HOSTNAME:-devel1c}
     ports:
       - "1540:1540"

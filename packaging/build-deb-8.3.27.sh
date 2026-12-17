@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Build the co-installable 1C 8.3.27 package without touching either runtime.
+# The package version comes only from the single VERSION file in the repository root.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$ROOT/packaging/debian/vvz-1csrv-postgres-8327"
-VER="$(awk '/^Version:/ {print $2; exit}' "$STAGE/DEBIAN/control")"
+VERSION_FILE="$ROOT/VERSION"
+[[ -f "$VERSION_FILE" ]] || { echo "Missing $VERSION_FILE" >&2; exit 1; }
+VER="$(tr -d '[:space:]' < "$VERSION_FILE")"
+[[ -n "$VER" ]] || { echo "Empty version in $VERSION_FILE" >&2; exit 1; }
 OUT="${1:-$ROOT/packaging/vvz-1csrv-postgres-8327_${VER}_all.deb}"
 
 # dpkg-deb embeds archive member mtimes. Use the newest Git commit timestamp
@@ -31,35 +35,48 @@ fi
 }
 export SOURCE_DATE_EPOCH
 
-mkdir -p "$STAGE/usr/share/vvz-1csrv-postgres-8327"
+# Build from a copy of the package tree: the repository working tree is not modified.
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+cp -a "$STAGE/." "$WORK/"
+
+# The package version comes from VERSION, not from a literal in control.
+sed -i "s/^Version:.*/Version: ${VER}/" "$WORK/DEBIAN/control"
+
+mkdir -p "$WORK/usr/share/vvz-1csrv-postgres-8327"
 cp -f "$ROOT/packaging/docker-compose.8.3.27.ship.yml" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/docker-compose.yml"
-cp -f "$STAGE/etc/default/pgsql1c-stack-8327" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/pgsql1c-stack-8327.default"
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/docker-compose.yml"
+cp -f "$WORK/etc/default/pgsql1c-stack-8327" \
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/pgsql1c-stack-8327.default"
 cp -f "$ROOT/packaging/srv1cv83.8.3.19.package" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8319.default"
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8319.default"
 cp -f "$ROOT/packaging/srv1cv83.8.3.27.package" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8327.default"
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8327.default"
 cp -f "$ROOT/docker/nethasp.ini" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/nethasp.ini.default"
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/nethasp.ini.default"
 
-find "$STAGE" -type d -exec chmod 0755 {} +
+# Substitute the project version into the package templates: VERSION is the only source.
+while IFS= read -r file; do
+  sed -i "s/__VVZ_VERSION__/${VER}/g" "$file"
+done < <(grep -rl -- '__VVZ_VERSION__' "$WORK" || true)
+
+find "$WORK" -type d -exec chmod 0755 {} +
 chmod 0755 \
-  "$STAGE/DEBIAN/preinst" "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/prerm" \
-  "$STAGE/usr/bin/vvz-1csrv-postgres-8327" \
-  "$STAGE/usr/sbin/pg1cchkpwd-8327" \
-  "$STAGE/usr/libexec/vvz-1csrv-postgres-8327/"*
+  "$WORK/DEBIAN/preinst" "$WORK/DEBIAN/postinst" "$WORK/DEBIAN/prerm" \
+  "$WORK/usr/bin/vvz-1csrv-postgres-8327" \
+  "$WORK/usr/sbin/pg1cchkpwd-8327" \
+  "$WORK/usr/libexec/vvz-1csrv-postgres-8327/"*
 chmod 0644 \
-  "$STAGE/DEBIAN/control" "$STAGE/DEBIAN/conffiles" \
-  "$STAGE/etc/default/"* "$STAGE/etc/cron.d/"* \
-  "$STAGE/lib/systemd/system/"* \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/docker-compose.yml" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/pgsql1c-stack-8327.default" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8319.default" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8327.default" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/nethasp.ini.default" \
-  "$STAGE/usr/share/vvz-1csrv-postgres-8327/debconf/locale.template"
+  "$WORK/DEBIAN/control" "$WORK/DEBIAN/conffiles" \
+  "$WORK/etc/default/"* "$WORK/etc/cron.d/"* \
+  "$WORK/lib/systemd/system/"* \
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/docker-compose.yml" \
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/pgsql1c-stack-8327.default" \
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8319.default" \
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8327.default" \
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/nethasp.ini.default" \
+  "$WORK/usr/share/vvz-1csrv-postgres-8327/debconf/locale.template"
 
-fakeroot dpkg-deb --build "$STAGE" "$OUT"
+fakeroot dpkg-deb --build "$WORK" "$OUT"
 printf 'Built: %s\n' "$OUT"
 ls -la "$OUT"
