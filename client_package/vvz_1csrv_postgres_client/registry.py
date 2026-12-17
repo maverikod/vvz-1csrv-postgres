@@ -33,11 +33,74 @@ PARAMETER_COLUMNS: Tuple[str, ...] = (
     "offset",
 )
 
-#: command -> accepted parameters. Filled row by row from the matrix grid; a
-#: command absent from this mapping has no method yet.
-COMMAND_PARAMETER_GRID: Dict[str, Tuple[str, ...]] = {}
+#: command -> accepted parameters, in the column order of PARAMETER_COLUMNS.
+#: Filled row by row from the grid "command x parameter" of the matrix TODO
+#: 3c71a756-8fbc-4f6c-9885-eb2ab152897d (updated_at
+#: 2026-12-17T17:44:48.820081+00:00). A command absent from this mapping has
+#: no client method. The row of backup_download_link is deliberately absent:
+#: the command issues a download link of the server itself and is not part of
+#: the client contour.
+COMMAND_PARAMETER_GRID: Dict[str, Tuple[str, ...]] = {
+    "backup_list": ("limit", "offset"),
+    "backup_create": ("db_name", "file_name"),
+    "base_list": ("limit", "offset"),
+    "base_create": ("db_name", "owner"),
+    "base_delete": ("db_name",),
+    "base_restore_from_backup": ("db_name", "file_name", "drop_existing"),
+    "base_restore_from_file": ("db_name", "transfer_id", "drop_existing"),
+    "archive_record_list": ("limit", "offset"),
+    "archive_record_get": ("record_id",),
+    "archive_record_create": ("db_name", "file_name", "note"),
+    "archive_record_update": ("db_name", "file_name", "record_id", "note"),
+    "archive_record_delete": ("record_id",),
+    "cron_schedule_list": ("limit", "offset"),
+    "cron_schedule_get": ("schedule_id",),
+    "cron_schedule_create": ("db_name", "cron_expression", "enabled", "note"),
+    "cron_schedule_update": (
+        "db_name",
+        "schedule_id",
+        "cron_expression",
+        "enabled",
+        "note",
+    ),
+    "cron_schedule_delete": ("schedule_id",),
+    "service_start": ("target", "onec_instance"),
+    "service_stop": ("target", "onec_instance"),
+    "service_restart": ("target", "onec_instance"),
+    "service_status": ("target", "onec_instance"),
+}
 
 ClientCall = Callable[..., Awaitable[Any]]
+
+
+def _contour_method(name: str) -> Callable[[ClientCall], ClientCall]:
+    """Return a decorator that marks one method as a contour method.
+
+    The decorator records the command name and the accepted parameters of the
+    method, taken from the grid of the matrix TODO
+    3c71a756-8fbc-4f6c-9885-eb2ab152897d, so the registry and the method
+    signature cannot drift apart.
+    """
+
+    def decorator(func: ClientCall) -> ClientCall:
+        setattr(func, "contour_command", name)
+        setattr(func, "contour_parameters", COMMAND_PARAMETER_GRID[name])
+        return func
+
+    return decorator
+
+
+def _build_default_registry(client_class: type) -> CommandRegistry:
+    """Return a registry holding the contour methods of a client class."""
+    registry = CommandRegistry()
+    for attribute in vars(client_class).values():
+        command = getattr(attribute, "contour_command", None)
+        if command is None:
+            continue
+        registry.register(command, command, getattr(attribute, "contour_parameters"))(
+            attribute
+        )
+    return registry
 
 
 @dataclass(frozen=True)
