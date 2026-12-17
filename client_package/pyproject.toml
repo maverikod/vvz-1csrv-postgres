@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vvz-1csrv-postgres-client"
+dynamic = ["version"]
+description = "Client package of the 1csrv-postgres service, built on the mcp-proxy-adapter client."
+requires-python = ">=3.10"
+authors = [{ name = "Vasiliy Zdanovskiy", email = "vasilyvz@gmail.com" }]
+dependencies = ["mcp-proxy-adapter>=9.1.2"]
+
+[project.urls]
+Homepage = "https://github.com/maverikod/vvz-1csrv-postgres"
+
+[tool.setuptools]
+packages = ["vvz_1csrv_postgres_client"]
+
+[tool.setuptools.dynamic]
+version = { attr = "vvz_1csrv_postgres_client._version.__version__" }
+
+[tool.setuptools.package-data]
+vvz_1csrv_postgres_client = ["py.typed"]
