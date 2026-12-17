@@ -3,3 +3,5 @@ install/
 data/
 packaging/*.deb
 .env
+__pycache__/
+*.pyc

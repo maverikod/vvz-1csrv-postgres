@@ -1,0 +1,41 @@
+{
+  "server": {
+    "host": "${VVZ_ADAPTER_HOST}",
+    "port": "${VVZ_ADAPTER_PORT}",
+    "protocol": "mtls",
+    "servername": "${VVZ_ADAPTER_SERVERNAME}",
+    "advertised_host": "${VVZ_ADAPTER_ADVERTISED_HOST}",
+    "ssl": {
+      "cert": "${VVZ_SERVER_CERT}",
+      "key": "${VVZ_SERVER_KEY}",
+      "ca": "${VVZ_SERVER_CA}"
+    },
+    "log_dir": "${VVZ_SERVER_LOG_DIR}",
+    "log_file_output": false,
+    "debug": false,
+    "log_level": "INFO"
+  },
+  "registration": {
+    "enabled": true,
+    "protocol": "mtls",
+    "register_url": "https://mcp-proxy:3004/register",
+    "unregister_url": "https://mcp-proxy:3004/unregister",
+    "server_id": "${VVZ_REGISTRATION_SERVER_ID}",
+    "server_name": "${VVZ_REGISTRATION_SERVER_NAME}",
+    "instance_uuid": "${VVZ_REGISTRATION_INSTANCE_UUID}",
+    "auto_on_startup": true,
+    "auto_on_shutdown": true,
+    "heartbeat": {
+      "url": "https://mcp-proxy:3004/proxy/heartbeat",
+      "interval": 30
+    },
+    "ssl": {
+      "cert": "${VVZ_CLIENT_CERT}",
+      "key": "${VVZ_CLIENT_KEY}",
+      "ca": "${VVZ_SERVER_CA}"
+    }
+  },
+  "commands": {
+    "metadata_validation_mode": 2
+  }
+}

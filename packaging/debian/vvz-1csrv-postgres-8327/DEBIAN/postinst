@@ -91,7 +91,7 @@ if [ "$UPGRADE_FROM_DUAL" -eq 0 ]; then
 fi
 
 IMAGE_CFG=/etc/default/vvz-1csrv-postgres-8327
-PINNED_IMAGE='docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18'
+PINNED_IMAGE='docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__@__VVZ_DIGEST__'
 PREVIOUS_IMAGE='docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r1@sha256:386ecbad5e5c709f589668aed5aa657c5f570f36a675567ce5b8aab75af67c23'
 if [ -s /var/lib/vvz-1csrv-postgres-8327/previous-image ]; then
   PREVIOUS_IMAGE=$(cat /var/lib/vvz-1csrv-postgres-8327/previous-image)

@@ -63,8 +63,28 @@ RAGENT_ARGS=(
 [[ "$SRV1CV8_DEBUG" == "1" ]] && RAGENT_ARGS+=(-debug)
 
 RAGENT_PID=""
+SERVER_PID=""
+
+start_server() {
+  [[ -x /usr/local/bin/start-vvz-server.sh ]] || {
+    echo "start-stack-8.3.27: /usr/local/bin/start-vvz-server.sh is missing; the server is not started" >&2
+    return 0
+  }
+  setsid /usr/local/bin/start-vvz-server.sh >>/var/log/1cv8/vvz-server.log 2>&1 &
+  SERVER_PID=$!
+  echo "start-stack-8.3.27: vvz-1csrv-postgres server pid=${SERVER_PID}"
+}
+
+stop_server() {
+  [[ -n "${SERVER_PID:-}" ]] || return 0
+  kill -TERM -- "-$SERVER_PID" 2>/dev/null || kill -TERM "$SERVER_PID" 2>/dev/null || true
+  wait "$SERVER_PID" 2>/dev/null || true
+  SERVER_PID=""
+}
+
 cleanup() {
   echo "start-stack-8.3.27: остановка (сигнал)…"
+  stop_server
   [[ -z "$RAGENT_PID" ]] || kill "$RAGENT_PID" 2>/dev/null || true
   wait "$RAGENT_PID" 2>/dev/null || true
   if runuser -u postgres -- /opt/pgpro/std-16/bin/pg_ctl -D "$PGDATA" status >/dev/null 2>&1; then
@@ -77,4 +97,12 @@ trap cleanup SIGTERM SIGINT
 echo "start-stack-8.3.27: запуск ragent ${VER}, port=${SRV1CV8_PORT}, regport=${SRV1CV8_REGPORT}, range=${SRV1CV8_RANGE}, debug=${SRV1CV8_DEBUG}"
 runuser -u "$SRV1CV8_USER" -- "$RAGENT" "${RAGENT_ARGS[@]}" &
 RAGENT_PID=$!
+start_server
+while kill -0 "$RAGENT_PID" 2>/dev/null; do
+  if [[ -n "$SERVER_PID" ]] && ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    echo "start-stack-8.3.27: restarting vvz-1csrv-postgres server" >&2
+    start_server
+  fi
+  sleep 2
+done
 wait "$RAGENT_PID"
