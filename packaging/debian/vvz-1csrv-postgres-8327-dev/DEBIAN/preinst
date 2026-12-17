@@ -1,0 +1,29 @@
+#!/bin/sh
+set -e
+# Before the package is unpacked: Docker and the pinned DEV image. Without
+# them the installation does not go on.
+case "$1" in
+  install|upgrade) ;;
+  *) exit 0 ;;
+esac
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "vvz-1csrv-postgres-8327-dev: the command docker is not found." >&2
+  exit 1
+fi
+
+if ! docker info >/dev/null 2>&1; then
+  echo "vvz-1csrv-postgres-8327-dev: the docker daemon does not answer." >&2
+  exit 1
+fi
+
+VVZ_IMAGE=docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__-dev@__VVZ_DIGEST__
+
+echo "vvz-1csrv-postgres-8327-dev: unconditional pull of the pinned DEV image." >&2
+docker pull "$VVZ_IMAGE" || {
+  echo "vvz-1csrv-postgres-8327-dev: the pull of the pinned image failed." >&2
+  exit 1
+}
+docker image inspect "$VVZ_IMAGE" >/dev/null
+
+exit 0

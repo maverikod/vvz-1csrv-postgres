@@ -14,12 +14,14 @@ services:
       - "1540:1540"
       - "1541:1541"
       - "1560-1591:1560-1591"
+      - "8010:8010"
     environment:
       PGDATA: /var/lib/pgpro/std-16/data
       INIT_PGDATA: "0"
       PGSQL1C_DOCKER_SUBNET: ${PGSQL1C_DOCKER_SUBNET:-172.31.0.0/16}
       PGSQL1C_PGHBA_MODE: ${PGSQL1C_PGHBA_MODE:-managed}
       PGSQL1C_PGHBA_AUTH_METHOD: ${PGSQL1C_PGHBA_AUTH_METHOD:-md5}
+      PGSQL1C_BACKUP_LINK_TTL_SECONDS: ${PGSQL1C_BACKUP_LINK_TTL_SECONDS:-3600}
     entrypoint: ["/usr/local/bin/docker-entrypoint.sh"]
     command: ["/usr/local/bin/start-stack.sh"]
     stdin_open: true
@@ -36,6 +38,8 @@ services:
       - ${PGSQL1C_VAR:-/var/pgsql1c}/cache/app:/var/cache/1cv8
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/conf.d:/var/lib/pgpro/std-16/data/conf.d
       - ${PGSQL1C_BACKUP:-${PGSQL1C_VAR:-/var/pgsql1c}/backups}:/var/backups/pgsql
+      - ${PGSQL1C_REGISTRY:-/var/pgsql1c/registry}:/var/pgsql1c/registry
+      - ${PGSQL1C_CERTS:-/etc/pgsql1c/certs}:/etc/vvz-1csrv-postgres/certs:ro
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/srv1cv83:/etc/default/srv1cv83:ro
     networks:
       pgsql1c_net:

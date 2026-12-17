@@ -60,6 +60,21 @@ while IFS= read -r file; do
   sed -i "s/__VVZ_VERSION__/${VER}/g" "$file"
 done < <(grep -rl -- '__VVZ_VERSION__' "$WORK" || true)
 
+# The package pins exactly the image build.sh pushed in this pass.
+DIGEST="${VVZ_IMAGE_DIGEST:-}"
+[[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+  echo "build-deb-8.3.27.sh: VVZ_IMAGE_DIGEST must be the sha256 digest of the pushed image" >&2
+  exit 1
+}
+while IFS= read -r file; do
+  sed -i "s/__VVZ_DIGEST__/${DIGEST}/g" "$file"
+done < <(grep -rl -- '__VVZ_DIGEST__' "$WORK" || true)
+
+if grep -rl -- '__VVZ_' "$WORK" >/dev/null 2>&1; then
+  echo "build-deb-8.3.27.sh: unresolved __VVZ_* placeholders remain in the package tree" >&2
+  exit 1
+fi
+
 find "$WORK" -type d -exec chmod 0755 {} +
 chmod 0755 \
   "$WORK/DEBIAN/preinst" "$WORK/DEBIAN/postinst" "$WORK/DEBIAN/prerm" \

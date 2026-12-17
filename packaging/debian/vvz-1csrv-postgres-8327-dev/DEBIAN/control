@@ -1,0 +1,14 @@
+Package: vvz-1csrv-postgres-8327-dev
+Version: 1.0.21
+Section: misc
+Priority: optional
+Architecture: all
+Maintainer: vvz <vvz@localhost>
+Depends: docker.io | docker-ce, docker-compose-plugin | docker-compose-v2
+Recommends: ca-certificates
+Description: 1csrv-postgres server (DEV) in the stack container
+ The DEV installation of the 1csrv-postgres server. The server runs inside the
+ stack container of the image pinned in /etc/default/vvz-1csrv-postgres-8327-dev
+ and registers itself in the MCP Proxy under the id 1csrv-postgres-dev.
+ Every DEV name carries the -dev suffix and every DEV port is the production
+ port plus 20000.

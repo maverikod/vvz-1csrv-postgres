@@ -1,0 +1,7 @@
+#!/bin/bash
+set -e
+if [ "$1" = "remove" ] || [ "$1" = "upgrade" ]; then
+  systemctl stop vvz-1csrv-postgres-8327-dev.service 2>/dev/null || true
+  systemctl disable vvz-1csrv-postgres-8327-dev.service 2>/dev/null || true
+fi
+exit 0

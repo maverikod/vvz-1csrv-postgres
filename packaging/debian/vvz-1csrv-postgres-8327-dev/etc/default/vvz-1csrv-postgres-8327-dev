@@ -1,0 +1,2 @@
+# The image of this pass; the digest pins the exact image pushed by build.sh.
+VVZ_IMAGE=docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__-dev@__VVZ_DIGEST__

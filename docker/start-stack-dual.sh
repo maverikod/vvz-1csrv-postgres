@@ -10,6 +10,7 @@ CFG_8327="${ONEC_8327_CONFIG:-/etc/vvz-1c/srv1cv83-8327.conf}"
 STOPPING=0
 PID_8319=""
 PID_8327=""
+PID_SERVER=""
 
 mkdir -p /var/log/1cv8 /var/cache/1cv8/8319 /var/cache/1cv8/8327
 touch "$PG_LOG" /var/log/1cv8/ragent-8319.log /var/log/1cv8/ragent-8327.log
@@ -89,6 +90,16 @@ start_8327() {
   echo "start-stack-dual: 8.3.27.2214 ragent pid=${PID_8327}"
 }
 
+start_server() {
+  [[ -x /usr/local/bin/start-vvz-server.sh ]] || {
+    echo "start-stack-dual: /usr/local/bin/start-vvz-server.sh is missing; the server is not started" >&2
+    return 0
+  }
+  setsid /usr/local/bin/start-vvz-server.sh >>/var/log/1cv8/vvz-server.log 2>&1 &
+  PID_SERVER=$!
+  echo "start-stack-dual: vvz-1csrv-postgres server pid=${PID_SERVER}"
+}
+
 stop_group() {
   local pid="$1"
   [[ -n "$pid" ]] || return 0
@@ -106,6 +117,7 @@ shutdown() {
   STOPPING=1
   stop_group "$PID_8319"
   stop_group "$PID_8327"
+  stop_group "$PID_SERVER"
   if runuser -u postgres -- /opt/pgpro/std-16/bin/pg_ctl -D "$PGDATA" status >/dev/null 2>&1; then
     runuser -u postgres -- /opt/pgpro/std-16/bin/pg_ctl -D "$PGDATA" stop -m fast || true
   fi
@@ -115,6 +127,7 @@ trap shutdown TERM INT
 
 start_8319
 start_8327
+start_server
 
 while (( STOPPING == 0 )); do
   if ! kill -0 "$PID_8319" 2>/dev/null; then
@@ -128,6 +141,12 @@ while (( STOPPING == 0 )); do
     echo "start-stack-dual: restarting 8.3.27.2214" >&2
     sleep 5
     start_8327
+  fi
+  if [[ -n "$PID_SERVER" ]] && ! kill -0 "$PID_SERVER" 2>/dev/null; then
+    wait "$PID_SERVER" 2>/dev/null || true
+    echo "start-stack-dual: restarting vvz-1csrv-postgres server" >&2
+    sleep 5
+    start_server
   fi
   sleep 2
 done

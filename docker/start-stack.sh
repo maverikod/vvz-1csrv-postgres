@@ -57,8 +57,28 @@ dump_ragent_diag() {
   find /home/usr1cv8/.1cv8 -maxdepth 5 -type f \( -iname '*.log' -o -iname 'crash*' -o -iname '*.dump' \) 2>/dev/null | head -25 >&2 || true
 }
 
+SERVER_PID=""
+
+start_server() {
+  [[ -x /usr/local/bin/start-vvz-server.sh ]] || {
+    echo "start-stack: /usr/local/bin/start-vvz-server.sh is missing; the server is not started" >&2
+    return 0
+  }
+  setsid /usr/local/bin/start-vvz-server.sh >>/var/log/1cv8/vvz-server.log 2>&1 &
+  SERVER_PID=$!
+  echo "start-stack: vvz-1csrv-postgres server pid=${SERVER_PID}"
+}
+
+stop_server() {
+  [[ -n "${SERVER_PID:-}" ]] || return 0
+  kill -TERM -- "-$SERVER_PID" 2>/dev/null || kill -TERM "$SERVER_PID" 2>/dev/null || true
+  wait "$SERVER_PID" 2>/dev/null || true
+  SERVER_PID=""
+}
+
 cleanup() {
   echo "start-stack: остановка (сигнал)…"
+  stop_server
   "$INIT_1C" stop 2>/dev/null || true
   if runuser -u postgres -- /opt/pgpro/std-16/bin/pg_ctl -D "$PGDATA" status >/dev/null 2>&1; then
     runuser -u postgres -- /opt/pgpro/std-16/bin/pg_ctl -D "$PGDATA" stop -m fast || true
@@ -66,6 +86,8 @@ cleanup() {
   exit 0
 }
 trap cleanup SIGTERM SIGINT
+
+start_server
 
 echo "start-stack: супервизор 1С (при падении ragent — перезапуск и диагностика в лог контейнера)…"
 
@@ -98,6 +120,10 @@ while true; do
   echo "start-stack: ragent pid $RAGENT_PID — ожидание (PID 1 контейнера); PostgreSQL :5432"
 
   while kill -0 "$RAGENT_PID" 2>/dev/null; do
+    if [[ -n "$SERVER_PID" ]] && ! kill -0 "$SERVER_PID" 2>/dev/null; then
+      echo "start-stack: сервер завершился — перезапуск" >&2
+      start_server
+    fi
     sleep 5
   done
 

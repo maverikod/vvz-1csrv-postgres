@@ -30,3 +30,11 @@ PGSQL1C_PGHBA_MODE=managed
 
 # INITDB locale (debconf on first install; see package postinst)
 INITDB_LOCALE=ru_UA.utf8
+
+# Каталог реестра записей архивных копий, расписаний и выданных ссылок (SQLite).
+PGSQL1C_REGISTRY=/var/pgsql1c/registry
+# Каталог сертификатов mTLS (CN=1csrv-postgres-app); монтируется в контейнер.
+PGSQL1C_CERTS=/etc/pgsql1c/certs
+# Срок жизни ссылки на скачивание бекапа, секунды (настройка сервера backup_link_ttl_seconds).
+PGSQL1C_BACKUP_LINK_TTL_SECONDS=3600
+

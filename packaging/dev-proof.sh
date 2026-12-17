@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Proof of the acceptance criteria of the step against the running DEV service.
+#
+# Every check runs while the DEV lease holds the service up. A failed check
+# makes the pass RED: the script exits non-zero on the first mismatch.
+set -euo pipefail
+
+HOST="${VVZ_HOST:-root@192.168.254.26}"
+HOST_IP="${VVZ_DEV_HOST_IP:-192.168.254.26}"
+CONTAINER="${VVZ_DEV_CONTAINER:-vvz-1csrv-postgres-8327-dev-app-1}"
+SERVICE_NAME="${VVZ_DEV_SERVICE_NAME:-1csrv-postgres-dev}"
+PROXY_ID="${VVZ_DEV_PROXY_ID:-1csrv-postgres-dev}"
+LINKS_PORT="${VVZ_DEV_LINKS_PORT:-28010}"
+PROXY_PORT="${VVZ_PROXY_PORT:-3004}"
+CERTS="${VVZ_CERTS_SOURCE:-/home/vasilyvz/projects/mtls-certs/mtls_certificates}"
+VENV=/opt/vvz-1csrv-postgres/venv
+
+section() { printf '\n===== %s =====\n' "$*"; }
+fail() { printf 'PROOF FAILED: %s\n' "$*" >&2; exit 1; }
+
+section "G1: python3, pip, the venv and mcp-proxy-adapter 9.1.2 in the image"
+ssh -o BatchMode=yes "$HOST" "docker exec $CONTAINER python3 -V; \
+  docker exec $CONTAINER $VENV/bin/python -V; \
+  docker exec $CONTAINER $VENV/bin/pip -V; \
+  docker exec $CONTAINER $VENV/bin/pip show mcp-proxy-adapter; \
+  docker exec $CONTAINER $VENV/bin/python -c 'import vvz_1csrv_postgres_server, mcp_proxy_adapter; print(\"server version:\", vvz_1csrv_postgres_server.__version__)'"
+echo "--- the start log of the container ---"
+ssh -o BatchMode=yes "$HOST" "docker logs --tail 40 $CONTAINER" || true
+
+section "G2: the MCP Proxy lists the server id of the project with a heartbeat"
+curl -sS --max-time 20 \
+  --cert "$CERTS/client/1csrv-postgres-app.crt" \
+  --key "$CERTS/client/1csrv-postgres-app.key" \
+  --cacert "$CERTS/ca/ca.crt" \
+  --resolve "mcp-proxy:$PROXY_PORT:$HOST_IP" \
+  "https://mcp-proxy:$PROXY_PORT/list" -o /tmp/vvz-proxy-list.json
+python3 - "$PROXY_ID" <<'PY'
+import json
+import sys
+
+wanted = sys.argv[1]
+data = json.load(open("/tmp/vvz-proxy-list.json"))
+servers = data.get("servers", data) if isinstance(data, dict) else data
+if isinstance(servers, dict):
+    servers = list(servers.values())
+found = [s for s in servers if str(s.get("server_id")) == wanted]
+print("registered servers:", len(servers))
+for entry in found:
+    print(json.dumps(entry, indent=2, ensure_ascii=False))
+if not found:
+    print("server ids:", sorted(str(s.get("server_id")) for s in servers))
+    raise SystemExit("the server id of the project is not registered in the proxy")
+PY
+
+section "G3: the own https endpoint of the backup links answers through the host"
+LINK_ID="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+FILE_NAME="proof-${LINK_ID}.txt"
+ssh -o BatchMode=yes "$HOST" "bash -s" -- "$LINK_ID" "$FILE_NAME" <<'REMOTE'
+set -e
+LINK_ID="$1"
+FILE_NAME="$2"
+install -d -m 0750 /var/pgsql1c/backups-dev /var/pgsql1c/registry-dev
+printf '1csrv-postgres DEV proof %s\n' "$LINK_ID" > "/var/pgsql1c/backups-dev/$FILE_NAME"
+python3 - "$LINK_ID" "$FILE_NAME" <<'PY'
+import sqlite3
+import sys
+import time
+
+link_id, file_name = sys.argv[1], sys.argv[2]
+connection = sqlite3.connect("/var/pgsql1c/registry-dev/links.sqlite3")
+connection.execute(
+    "CREATE TABLE IF NOT EXISTS backup_links(link_id TEXT PRIMARY KEY,"
+    " file_name TEXT NOT NULL, file_path TEXT NOT NULL,"
+    " created_at REAL NOT NULL, expires_at REAL)"
+)
+now = time.time()
+connection.execute(
+    "INSERT OR REPLACE INTO backup_links VALUES (?,?,?,?,?)",
+    (link_id, file_name, "/var/backups/pgsql/" + file_name, now, now + 3600),
+)
+connection.commit()
+connection.close()
+print("the proof link is stored:", link_id)
+PY
+REMOTE
+
+echo "--- the certificate of the endpoint ---"
+openssl s_client -connect "$HOST_IP:$LINKS_PORT" -servername 1csrv-postgres-app \
+  -CAfile "$CERTS/ca/ca.crt" </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -ext subjectAltName
+openssl s_client -connect "$HOST_IP:$LINKS_PORT" -servername 1csrv-postgres-app \
+  -CAfile "$CERTS/ca/ca.crt" </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject \
+  | grep -qE "CN ?= ?1csrv-postgres-app" || fail "the certificate has no CN=1csrv-postgres-app"
+
+URL="https://1csrv-postgres-app:$LINKS_PORT/backup-links/$LINK_ID/$FILE_NAME"
+RESOLVE="--resolve 1csrv-postgres-app:$LINKS_PORT:$HOST_IP"
+
+echo "--- GET the link (expect 200 with the body) ---"
+STATUS="$(curl -sS --max-time 20 --cacert "$CERTS/ca/ca.crt" $RESOLVE -o /tmp/vvz-body.txt -w '%{http_code}' "$URL")"
+cat /tmp/vvz-body.txt
+echo ""
+echo "status: $STATUS"
+[[ "$STATUS" == "200" ]] || fail "the link answered $STATUS instead of 200"
+grep -q "DEV proof $LINK_ID" /tmp/vvz-body.txt || fail "the body of the link is wrong"
+
+echo "--- GET the link with a Range (expect 206) ---"
+STATUS="$(curl -sS --max-time 20 --cacert "$CERTS/ca/ca.crt" $RESOLVE -H 'Range: bytes=0-3' -D /tmp/vvz-range.txt -o /tmp/vvz-range.bin -w '%{http_code}' "$URL")"
+head -12 /tmp/vvz-range.txt
+echo "body bytes: $(wc -c < /tmp/vvz-range.bin)"
+echo "status: $STATUS"
+[[ "$STATUS" == "206" ]] || fail "the range request answered $STATUS instead of 206"
+
+echo "--- GET an unknown link (expect 404) ---"
+UNKNOWN="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+STATUS="$(curl -sS --max-time 20 --cacert "$CERTS/ca/ca.crt" $RESOLVE -o /tmp/vvz-404.txt -w '%{http_code}' "https://1csrv-postgres-app:$LINKS_PORT/backup-links/$UNKNOWN/$FILE_NAME")"
+cat /tmp/vvz-404.txt
+echo ""
+echo "status: $STATUS"
+[[ "$STATUS" == "404" ]] || fail "the unknown link answered $STATUS instead of 404"
+
+section "the proof of the DEV service is complete"

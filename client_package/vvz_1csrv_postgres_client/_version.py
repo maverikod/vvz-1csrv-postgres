@@ -17,6 +17,9 @@ from pathlib import Path
 from typing import Callable, Optional
 
 DISTRIBUTION_NAME = "vvz-1csrv-postgres-client"
+# The DEV line publishes the client under its own distribution name; the
+# installed metadata of that distribution carries the same version.
+DISTRIBUTION_NAMES = (DISTRIBUTION_NAME, "vvz-1csrv-postgres-client-dev")
 _VERSION_FILE = "VERSION"
 _PKG_INFO = "PKG-INFO"
 _PARENT_LEVELS = 2
@@ -64,10 +67,12 @@ def _version_from_metadata() -> Optional[str]:
         from importlib.metadata import version
     except ImportError:  # pragma: no cover - only on very old interpreters
         return None
-    try:
-        return version(DISTRIBUTION_NAME)
-    except Exception:
-        return None
+    for name in DISTRIBUTION_NAMES:
+        try:
+            return version(name)
+        except Exception:
+            continue
+    return None
 
 
 def resolve_version() -> str:

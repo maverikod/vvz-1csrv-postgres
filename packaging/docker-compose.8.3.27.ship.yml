@@ -2,12 +2,13 @@ name: ${COMPOSE_PROJECT_NAME:-vvz-1csrv-postgres-8327}
 services:
   app:
     restart: unless-stopped
-    image: ${VVZ_IMAGE:-docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18}
+    image: ${VVZ_IMAGE:-docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__@__VVZ_DIGEST__}
     hostname: ${ONEC_HOSTNAME:-devel1c}
     ports:
       - "1540:1540"
       - "1541:1541"
       - "1560-1591:1560-1591"
+      - "8010:8010"
       - "1740:1740"
       - "1741:1741"
       - "1760-1791:1760-1791"
@@ -17,6 +18,7 @@ services:
       PGSQL1C_DOCKER_SUBNET: ${PGSQL1C_DOCKER_SUBNET:-172.31.0.0/16}
       PGSQL1C_PGHBA_MODE: ${PGSQL1C_PGHBA_MODE:-managed}
       PGSQL1C_PGHBA_AUTH_METHOD: ${PGSQL1C_PGHBA_AUTH_METHOD:-md5}
+      PGSQL1C_BACKUP_LINK_TTL_SECONDS: ${PGSQL1C_BACKUP_LINK_TTL_SECONDS:-3600}
       ONEC_8319_CONFIG: /etc/vvz-1c/srv1cv83-8319.conf
       ONEC_8327_CONFIG: /etc/vvz-1c/srv1cv83-8327.conf
     entrypoint: ["/usr/local/bin/docker-entrypoint.sh"]
@@ -35,6 +37,8 @@ services:
       - ${PGSQL1C_VAR:-/var/pgsql1c}/cache/app:/var/cache/1cv8
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/conf.d:/var/lib/pgpro/std-16/data/conf.d
       - ${PGSQL1C_BACKUP:-${PGSQL1C_VAR:-/var/pgsql1c}/backups}:/var/backups/pgsql
+      - ${PGSQL1C_REGISTRY:-/var/pgsql1c/registry}:/var/pgsql1c/registry
+      - ${PGSQL1C_CERTS:-/etc/pgsql1c/certs}:/etc/vvz-1csrv-postgres/certs:ro
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/srv1cv83-8319:/etc/vvz-1c/srv1cv83-8319.conf:ro
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/srv1cv83-8327:/etc/vvz-1c/srv1cv83-8327.conf:ro
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/nethasp-8327.ini:/opt/1cv8/conf/nethasp.ini:ro

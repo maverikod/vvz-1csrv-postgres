@@ -106,5 +106,31 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh /usr/local/bin/start-stack.sh /
       usermod -u 60081 -g postgres postgres; \
     fi
 
+# --- Embedded vvz-1csrv-postgres server -------------------------------------
+# python3 + venv + pip, mcp-proxy-adapter 9.1.2 in its own venv, the adapter
+# registration configuration and the certificate directory of the service.
+# The certificates themselves are mounted at run time (never baked into the image).
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends python3 python3-venv python3-pip; \
+    rm -rf /var/lib/apt/lists/*
+
+COPY VERSION /opt/vvz-1csrv-postgres/VERSION
+COPY server_package /opt/vvz-1csrv-postgres/server_package
+RUN set -eux; \
+    python3 -m venv /opt/vvz-1csrv-postgres/venv; \
+    /opt/vvz-1csrv-postgres/venv/bin/pip install --no-cache-dir --upgrade pip; \
+    /opt/vvz-1csrv-postgres/venv/bin/pip install --no-cache-dir "mcp-proxy-adapter==9.1.2"; \
+    /opt/vvz-1csrv-postgres/venv/bin/pip install --no-cache-dir /opt/vvz-1csrv-postgres/server_package; \
+    /opt/vvz-1csrv-postgres/venv/bin/python -c 'import vvz_1csrv_postgres_server, mcp_proxy_adapter'; \
+    install -d -m 0750 -o root -g root /etc/vvz-1csrv-postgres/certs; \
+    install -d -m 0755 -o root -g root /var/lib/vvz-1csrv-postgres /var/log/vvz-1csrv-postgres; \
+    rm -rf /opt/vvz-1csrv-postgres/server_package/build /opt/vvz-1csrv-postgres/server_package/*.egg-info
+
+COPY server_package/config/adapter-config.json /opt/vvz-1csrv-postgres/config/adapter-config.json
+COPY docker/start-vvz-server.sh /usr/local/bin/start-vvz-server.sh
+RUN chmod 0755 /usr/local/bin/start-vvz-server.sh \
+    && chmod 0644 /opt/vvz-1csrv-postgres/config/adapter-config.json
+
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["/usr/local/bin/start-stack.sh"]
