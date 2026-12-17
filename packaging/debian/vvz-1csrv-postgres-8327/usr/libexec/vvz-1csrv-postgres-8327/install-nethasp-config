@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ETC_DIR="${PGSQL1C_ETC:-/etc/pgsql1c}"
+DEFAULT="${NETHASP_DEFAULT:-/usr/share/vvz-1csrv-postgres-8327/nethasp.ini.default}"
+DEST="${NETHASP_DEST:-${ETC_DIR}/nethasp-8327.ini}"
+
+[[ -f "$DEFAULT" ]] || { echo "NetHASP default is missing: $DEFAULT" >&2; exit 1; }
+install -d -o root -g root -m 0755 "$ETC_DIR"
+if [[ -e "$DEST" ]]; then
+  backup="$(mktemp "${DEST}.backup-1.0.20.XXXXXX")"
+  cp -a "$DEST" "$backup"
+  echo "vvz-1csrv-postgres-8327: saved previous NetHASP config as $backup" >&2
+fi
+install -o root -g root -m 0644 "$DEFAULT" "$DEST"

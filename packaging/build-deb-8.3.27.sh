@@ -40,6 +40,8 @@ cp -f "$ROOT/packaging/srv1cv83.8.3.19.package" \
   "$STAGE/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8319.default"
 cp -f "$ROOT/packaging/srv1cv83.8.3.27.package" \
   "$STAGE/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8327.default"
+cp -f "$ROOT/docker/nethasp.ini" \
+  "$STAGE/usr/share/vvz-1csrv-postgres-8327/nethasp.ini.default"
 
 find "$STAGE" -type d -exec chmod 0755 {} +
 chmod 0755 \
@@ -55,6 +57,7 @@ chmod 0644 \
   "$STAGE/usr/share/vvz-1csrv-postgres-8327/pgsql1c-stack-8327.default" \
   "$STAGE/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8319.default" \
   "$STAGE/usr/share/vvz-1csrv-postgres-8327/srv1cv83-8327.default" \
+  "$STAGE/usr/share/vvz-1csrv-postgres-8327/nethasp.ini.default" \
   "$STAGE/usr/share/vvz-1csrv-postgres-8327/debconf/locale.template"
 
 fakeroot dpkg-deb --build "$STAGE" "$OUT"

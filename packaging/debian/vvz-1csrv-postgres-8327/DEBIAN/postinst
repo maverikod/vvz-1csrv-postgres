@@ -33,16 +33,22 @@ LIB=/usr/libexec/vvz-1csrv-postgres-8327
 . "${LIB}/pgsql1c-host-users.sh"
 
 pgsql1c_ensure_host_users
-if [ ! -f /var/lib/vvz-1csrv-postgres-8327/transition-ready ]; then
+UPGRADE_FROM_DUAL=0
+if [ "${2:-}" = "1.0.19" ]; then
+  UPGRADE_FROM_DUAL=1
+fi
+if [ "$UPGRADE_FROM_DUAL" -eq 0 ] && [ ! -f /var/lib/vvz-1csrv-postgres-8327/transition-ready ]; then
   echo "vvz-1csrv-postgres-8327: transition snapshot marker is missing." >&2
   echo "Run: sudo ./packaging/install-dual-1c.sh" >&2
   exit 1
 fi
-SNAPSHOT_DIR="$(cat /var/lib/vvz-1csrv-postgres-8327/transition-ready)"
-if [ ! -f "$SNAPSHOT_DIR/old-storage.tar" ] || [ ! -f "$SNAPSHOT_DIR/SHA256SUMS" ] \
-  || ! (cd "$SNAPSHOT_DIR" && sha256sum -c SHA256SUMS >/dev/null); then
-  echo "vvz-1csrv-postgres-8327: transition snapshot verification failed." >&2
-  exit 1
+if [ "$UPGRADE_FROM_DUAL" -eq 0 ]; then
+  SNAPSHOT_DIR="$(cat /var/lib/vvz-1csrv-postgres-8327/transition-ready)"
+  if [ ! -f "$SNAPSHOT_DIR/old-storage.tar" ] || [ ! -f "$SNAPSHOT_DIR/SHA256SUMS" ] \
+    || ! (cd "$SNAPSHOT_DIR" && sha256sum -c SHA256SUMS >/dev/null); then
+    echo "vvz-1csrv-postgres-8327: transition snapshot verification failed." >&2
+    exit 1
+  fi
 fi
 
 if docker inspect -f '{{.State.Running}}' vvz-1csrv-postgres-app-1 2>/dev/null | grep -qx true; then
@@ -58,6 +64,7 @@ for version in 8319 8327; do
     install -m 0644 "$src" "$dst"
   fi
 done
+"${LIB}/install-nethasp-config"
 
 pgsql1c_chown_host_data
 
@@ -79,11 +86,21 @@ if [ -f "$CFG" ]; then
 fi
 # This package intentionally takes over the old storage/network contract.
 # Do not retain the isolated 1.0.18 defaults across the upgrade.
-cp -a "$TEMPLATE" "$CFG"
+if [ "$UPGRADE_FROM_DUAL" -eq 0 ]; then
+  cp -a "$TEMPLATE" "$CFG"
+fi
 
 IMAGE_CFG=/etc/default/vvz-1csrv-postgres-8327
-PINNED_IMAGE='docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r1@sha256:386ecbad5e5c709f589668aed5aa657c5f570f36a675567ce5b8aab75af67c23'
+PINNED_IMAGE='docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r2@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18'
+PREVIOUS_IMAGE='docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r1@sha256:386ecbad5e5c709f589668aed5aa657c5f570f36a675567ce5b8aab75af67c23'
+if [ -s /var/lib/vvz-1csrv-postgres-8327/previous-image ]; then
+  PREVIOUS_IMAGE=$(cat /var/lib/vvz-1csrv-postgres-8327/previous-image)
+fi
 if [ -f "$IMAGE_CFG" ]; then
+  configured_image=$(awk -F= '$1 == "VVZ_IMAGE" {sub(/^[^=]*=/, ""); print; exit}' "$IMAGE_CFG")
+  if [ -n "$configured_image" ] && [ "$UPGRADE_FROM_DUAL" -eq 0 ]; then
+    PREVIOUS_IMAGE="$configured_image"
+  fi
   tmp=$(mktemp)
   awk -v image="$PINNED_IMAGE" '
     /^VVZ_IMAGE=/ { print "VVZ_IMAGE=" image; image_found=1; next }
@@ -97,6 +114,22 @@ if [ -f "$IMAGE_CFG" ]; then
   chmod --reference="$IMAGE_CFG" "$tmp" 2>/dev/null || true
   mv "$tmp" "$IMAGE_CFG"
 fi
+
+restore_previous_runtime() {
+  echo "vvz-1csrv-postgres-8327: restoring previous pinned image after failed upgrade." >&2
+  if [ -f "$IMAGE_CFG" ]; then
+    tmp=$(mktemp)
+    awk -v image="$PREVIOUS_IMAGE" '
+      /^VVZ_IMAGE=/ { print "VVZ_IMAGE=" image; image_found=1; next }
+      { print }
+      END { if (!image_found) print "VVZ_IMAGE=" image }
+    ' "$IMAGE_CFG" >"$tmp"
+    chmod --reference="$IMAGE_CFG" "$tmp" 2>/dev/null || true
+    mv "$tmp" "$IMAGE_CFG"
+  fi
+  systemctl reset-failed pgsql1c-stack-8327.service 2>/dev/null || true
+  systemctl start pgsql1c-stack-8327.service 2>/dev/null || true
+}
 
 if [ -f "$CFG" ]; then
   if grep -q '^INITDB_LOCALE=' "$CFG" 2>/dev/null; then
@@ -124,7 +157,15 @@ fi
 
 if command -v systemctl >/dev/null 2>&1; then
   systemctl enable pgsql1c-stack-8327.service 2>/dev/null || true
-  if ! systemctl start pgsql1c-stack-8327.service; then
+  if [ -n "${2:-}" ]; then
+    STACK_ACTION=restart
+  else
+    STACK_ACTION=start
+  fi
+  if ! systemctl "$STACK_ACTION" pgsql1c-stack-8327.service; then
+    if [ "$UPGRADE_FROM_DUAL" -eq 1 ]; then
+      restore_previous_runtime
+    fi
     echo "vvz-1csrv-postgres-8327: не удалось запустить pgsql1c-stack-8327.service." >&2
     echo "vvz-1csrv-postgres-8327: см. sudo journalctl -u pgsql1c-stack-8327.service -b --no-pager" >&2
     exit 1
@@ -139,9 +180,14 @@ if command -v systemctl >/dev/null 2>&1; then
   done
   if [ "$ready" -ne 1 ]; then
     /usr/libexec/vvz-1csrv-postgres-8327/pgsql1c-verify-storage || true
-    echo "vvz-1csrv-postgres-8327: dual runtime readiness failed." >&2
+    if [ "$UPGRADE_FROM_DUAL" -eq 1 ]; then
+      systemctl stop pgsql1c-stack-8327.service 2>/dev/null || true
+      restore_previous_runtime
+    fi
+    echo "vvz-1csrv-postgres-8327: dual runtime readiness failed; previous image restoration was attempted." >&2
     exit 1
   fi
   rm -f /var/lib/vvz-1csrv-postgres-8327/transition-ready
+  rm -f /var/lib/vvz-1csrv-postgres-8327/previous-image
 fi
 exit 0

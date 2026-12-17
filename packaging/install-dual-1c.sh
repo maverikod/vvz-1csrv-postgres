@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEB="${VVZ_DUAL_DEB:-$ROOT/packaging/vvz-1csrv-postgres-8327_1.0.19_all.deb}"
+DEB="${VVZ_DUAL_DEB:-$ROOT/packaging/vvz-1csrv-postgres-8327_1.0.20_all.deb}"
 ROLLBACK_DEB="${VVZ_ROLLBACK_DEB:-$ROOT/packaging/vvz-1csrv-postgres-8327_1.0.18_all.deb}"
 OLD_VAR="${VVZ_OLD_VAR:-/var/pgsql1c}"
 OLD_ETC="${VVZ_OLD_ETC:-/etc/pgsql1c}"
@@ -211,7 +211,7 @@ snapshot_verify() {
   [[ "$(identity_value schema "$identity")" == vvz-transition/v1 ]] || return 1
   [[ "$(identity_value snapshot "$identity")" == "$snapshot" ]] || return 1
   [[ "$(identity_value snapshot_sha256 "$identity")" == "$(sha256sum "$snapshot/old-storage.tar" | awk '{print $1}')" ]] || return 1
-  [[ "$(identity_value package_version "$identity")" == 1.0.19 ]] || return 1
+  [[ "$(identity_value package_version "$identity")" == 1.0.20 ]] || return 1
   [[ "$(identity_value package_sha256 "$identity")" == "$(sha256sum "$DEB" | awk '{print $1}')" ]] || return 1
 }
 
@@ -273,7 +273,7 @@ create_transition_snapshot() {
     echo "snapshot=$BACKUP"
     echo "snapshot_sha256=$(sha256sum "$BACKUP/old-storage.tar" | awk '{print $1}')"
     echo "package=$PACKAGE_NAME"
-    echo 'package_version=1.0.19'
+    echo 'package_version=1.0.20'
     echo "package_sha256=$(sha256sum "$DEB" | awk '{print $1}')"
     echo "rollback_version=$(dpkg-deb -f "$ROLLBACK_DEB" Version)"
     echo "rollback_sha256=$(sha256sum "$ROLLBACK_DEB" | awk '{print $1}')"
@@ -519,6 +519,29 @@ if [[ "${1:-}" == --rollback ]]; then
   exit 0
 fi
 
+# A healthy 1.0.19 dual stack already owns the final storage/network topology.
+# Its package upgrade changes only the pinned image and the read-only NetHASP
+# mount; postinst performs readiness checks and restores the previous pinned
+# image automatically if the new runtime cannot become ready.
+if [[ "$(package_version)" == 1.0.19 ]]; then
+  preflight_tools
+  [[ ! -e "$MANUAL_MARKER" ]] || { echo "Manual recovery is still required: $MANUAL_MARKER" >&2; exit 1; }
+  [[ -f "$DEB" ]] || { echo "Missing package: $DEB" >&2; exit 1; }
+  [[ "$(dpkg-deb -f "$DEB" Package)" == "$PACKAGE_NAME" ]] || { echo "Wrong package artifact" >&2; exit 1; }
+  [[ "$(dpkg-deb -f "$DEB" Version)" == 1.0.20 ]] || { echo "Wrong package version" >&2; exit 1; }
+  systemctl is-active --quiet "$DUAL_UNIT" || { echo "The 1.0.19 dual service is not active" >&2; exit 1; }
+  "$VERIFY_CMD"
+  if ! dpkg --force-confold -i "$DEB"; then
+    echo "Upgrade failed. The package attempted to restore the previous pinned image; inspect $DUAL_UNIT before retrying." >&2
+    exit 1
+  fi
+  [[ "$(package_version)" == 1.0.20 ]] || { echo "Installed package version is not 1.0.20" >&2; exit 1; }
+  systemctl is-active --quiet "$DUAL_UNIT"
+  "$VERIFY_CMD"
+  echo "Dual stack upgraded from 1.0.19 to 1.0.20; existing cold rollback snapshots were preserved."
+  exit 0
+fi
+
 # Stale authorization markers are invalidated first; all remaining refusal
 # checks are read-only and precede every service, container and data mutation.
 preflight_tools
@@ -526,7 +549,7 @@ cleanup_transaction_markers
 [[ ! -e "$MANUAL_MARKER" ]] || { echo "Manual recovery is still required: $MANUAL_MARKER" >&2; exit 1; }
 [[ -f "$DEB" ]] || { echo "Missing package: $DEB" >&2; exit 1; }
 [[ "$(dpkg-deb -f "$DEB" Package)" == "$PACKAGE_NAME" ]] || { echo "Wrong package artifact" >&2; exit 1; }
-[[ "$(dpkg-deb -f "$DEB" Version)" == 1.0.19 ]] || { echo "Wrong package version" >&2; exit 1; }
+[[ "$(dpkg-deb -f "$DEB" Version)" == 1.0.20 ]] || { echo "Wrong package version" >&2; exit 1; }
 [[ -f "$ROLLBACK_DEB" && "$(dpkg-deb -f "$ROLLBACK_DEB" Version)" == 1.0.18 ]] || { echo "Wrong rollback package artifact" >&2; exit 1; }
 preflight_storage
 [[ ! -e "$BACKUP" ]] || { echo "Snapshot destination already exists: $BACKUP" >&2; exit 1; }
@@ -601,14 +624,14 @@ if [[ "$OLD_EXISTS" == true ]] && ! container_exists "$OLD_CONTAINER"; then "$OL
 container_exists "$OLD_CONTAINER" || { echo "Preserved old stopped container was not recreated" >&2; exit 1; }
 container_running "$OLD_CONTAINER" && { echo "Preserved old container unexpectedly running" >&2; exit 1; }
 dual_endpoint_ownership_matches || { echo "Active endpoint ownership for $NETWORK_IP is not exactly the verified dual container" >&2; exit 1; }
-[[ "$(package_version)" == 1.0.19 ]] || { echo "Installed package version is not 1.0.19" >&2; exit 1; }
+[[ "$(package_version)" == 1.0.20 ]] || { echo "Installed package version is not 1.0.20" >&2; exit 1; }
 snapshot_verify "$BACKUP" || { echo "Transition snapshot verification failed after install" >&2; exit 1; }
 cleanup_transaction_markers
 {
   echo 'schema=vvz-transition-complete/v1'
   echo "transaction_id=$TRANSACTION_ID"
   echo "snapshot=$BACKUP"
-  echo 'package_version=1.0.19'
+  echo 'package_version=1.0.20'
 } >"$COMPLETE_MARKER"
 rm -f "$MANUAL_MARKER"
 COMMITTED=1

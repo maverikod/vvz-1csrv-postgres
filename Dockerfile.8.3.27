@@ -30,7 +30,10 @@ RUN set -eux; \
 COPY docker/start-stack-dual.sh /usr/local/bin/start-stack-dual.sh
 COPY docker/srv1cv83-8319.conf /etc/vvz-1c/srv1cv83-8319.conf
 COPY docker/srv1cv83-8327.conf /etc/vvz-1c/srv1cv83-8327.conf
+COPY docker/nethasp.ini /opt/1cv8/conf/nethasp.ini
 RUN chmod 0755 /usr/local/bin/start-stack-dual.sh \
-    && chmod 0644 /etc/vvz-1c/srv1cv83-8319.conf /etc/vvz-1c/srv1cv83-8327.conf
+    && chown root:root /opt/1cv8/conf/nethasp.ini \
+    && chmod 0644 /etc/vvz-1c/srv1cv83-8319.conf /etc/vvz-1c/srv1cv83-8327.conf /opt/1cv8/conf/nethasp.ini \
+    && su -s /bin/sh usr1cv8 -c 'test -r /opt/1cv8/conf/nethasp.ini'
 
 CMD ["/usr/local/bin/start-stack-dual.sh"]

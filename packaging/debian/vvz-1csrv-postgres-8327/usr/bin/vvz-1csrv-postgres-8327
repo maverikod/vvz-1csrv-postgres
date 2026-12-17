@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Обёртка над docker compose для каталога /usr/share/vvz-1csrv-postgres-8327
-# Подкоманда: status — состояние PostgreSQL и 1С (ragent).
+# Подкоманды: status, backup, verify, psql и restore.
 set -euo pipefail
 SHARE=/usr/share/vvz-1csrv-postgres-8327
 for f in /etc/default/pgsql1c-stack-8327 /etc/default/vvz-1csrv-postgres-8327; do
@@ -19,7 +19,7 @@ export PGSQL1C_DOCKER_SUBNET="${PGSQL1C_DOCKER_SUBNET:-172.31.0.0/16}"
 export PGSQL1C_CONTAINER_IP="${PGSQL1C_CONTAINER_IP:-172.31.0.2}"
 export PGSQL1C_PGHBA_MODE="${PGSQL1C_PGHBA_MODE:-managed}"
 export PGSQL1C_PGHBA_AUTH_METHOD="${PGSQL1C_PGHBA_AUTH_METHOD:-md5}"
-export VVZ_IMAGE="${VVZ_IMAGE:-docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r1@sha256:386ecbad5e5c709f589668aed5aa657c5f570f36a675567ce5b8aab75af67c23}"
+export VVZ_IMAGE="${VVZ_IMAGE:-docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r2@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18}"
 export ONEC_HOSTNAME="${ONEC_HOSTNAME:-devel1c}"
 
 if [[ "${1:-}" == "status" ]]; then
@@ -32,6 +32,27 @@ fi
 
 if [[ "${1:-}" == "verify" ]]; then
   exec /usr/libexec/vvz-1csrv-postgres-8327/pgsql1c-verify-storage
+fi
+
+if [[ "${1:-}" == "psql" || "${1:-}" == "restore" ]]; then
+  subcommand="$1"
+  shift
+  compose_exec=(exec)
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    compose_exec+=(-T)
+  fi
+
+  if [[ "$subcommand" == "restore" ]]; then
+    if [[ $# -ne 1 || -z "$1" || -t 0 ]]; then
+      printf 'Использование: %s restore ИМЯ_БАЗЫ < dump.sql\n' "${0##*/}" >&2
+      exit 2
+    fi
+    set -- --dbname="$1" --set=ON_ERROR_STOP=1 --single-transaction --file=-
+  fi
+
+  cd "${COMPOSE_PROJECT_DIR:-$SHARE}"
+  exec docker compose -f docker-compose.yml "${compose_exec[@]}" --user postgres app \
+    /opt/pgpro/std-16/bin/psql -X -w -U postgres "$@"
 fi
 
 cd "$SHARE"

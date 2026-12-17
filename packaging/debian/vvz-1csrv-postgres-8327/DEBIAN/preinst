@@ -6,6 +6,13 @@ case "$1" in
   *) exit 0 ;;
 esac
 
+if [ "$1" = upgrade ] && [ "${2:-}" = "1.0.19" ]; then
+  mkdir -p /var/lib/vvz-1csrv-postgres-8327
+  awk -F= '$1 == "VVZ_IMAGE" {sub(/^[^=]*=/, ""); print; exit}' \
+    /etc/default/vvz-1csrv-postgres-8327 \
+    > /var/lib/vvz-1csrv-postgres-8327/previous-image 2>/dev/null || true
+fi
+
 if ! command -v docker >/dev/null 2>&1; then
   echo "vvz-1csrv-postgres-8327: команда docker не найдена. Установите docker.io или docker-ce (зависимости пакета) и повторите." >&2
   exit 1
@@ -16,7 +23,7 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-VVZ_IMAGE=docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r1@sha256:386ecbad5e5c709f589668aed5aa657c5f570f36a675567ce5b8aab75af67c23
+VVZ_IMAGE=docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r2@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18
 
 echo "vvz-1csrv-postgres-8327: unconditional pull of pinned dual image." >&2
 docker pull "$VVZ_IMAGE" || {
@@ -32,6 +39,9 @@ docker run --rm --entrypoint /bin/sh "$VVZ_IMAGE" -ec '
   test -x /opt/1cv8/x86_64/8.3.27.2214/rmngr
   test -x /opt/1cv8/x86_64/8.3.27.2214/rphost
   test -x /usr/local/bin/start-stack-dual.sh
+  test "$(stat -c "%u:%g:%a" /opt/1cv8/conf/nethasp.ini)" = 0:0:644
+  su -s /bin/sh usr1cv8 -c "test -r /opt/1cv8/conf/nethasp.ini"
+  grep -Fx "NH_SERVER_ADDR = 172.31.0.1;" /opt/1cv8/conf/nethasp.ini >/dev/null
 '
 
 exit 0

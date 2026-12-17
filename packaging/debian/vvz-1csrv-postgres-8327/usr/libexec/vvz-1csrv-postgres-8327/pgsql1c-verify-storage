@@ -81,6 +81,13 @@ fi
 for cfg in srv1cv83-8319 srv1cv83-8327; do
   [[ -f "${ETC}/${cfg}" ]] && ok "конфиг 1С: ${ETC}/${cfg}" || fail "нет ${ETC}/${cfg}"
 done
+if [[ -f "${ETC}/nethasp-8327.ini" ]]; then
+  [[ "$(stat -c '%u:%g:%a' "${ETC}/nethasp-8327.ini")" == "0:0:644" ]] \
+    && ok "NetHASP 1С: ${ETC}/nethasp-8327.ini root:root 644" \
+    || fail "${ETC}/nethasp-8327.ini: ожидается root:root 644"
+else
+  fail "нет ${ETC}/nethasp-8327.ini"
+fi
 
 COMPOSE_DIR="${COMPOSE_PROJECT_DIR:-/usr/share/vvz-1csrv-postgres-8327}"
 if [[ ! -f "${COMPOSE_DIR}/docker-compose.yml" ]] && [[ -f "${LIB}/../docker-compose.yml" ]]; then
@@ -104,6 +111,7 @@ else
     ["/var/backups/pgsql"]="${BACKUP}"
     ["/etc/vvz-1c/srv1cv83-8319.conf"]="${ETC}/srv1cv83-8319"
     ["/etc/vvz-1c/srv1cv83-8327.conf"]="${ETC}/srv1cv83-8327"
+    ["/opt/1cv8/conf/nethasp.ini"]="${ETC}/nethasp-8327.ini"
   )
   for dest in "${!EXPECT[@]}"; do
     if docker compose -f "${COMPOSE_DIR}/docker-compose.yml" exec -T app mountpoint -q "$dest" 2>/dev/null; then
@@ -113,6 +121,13 @@ else
       fail "${dest} не mount — данные могут остаться в слое контейнера"
     fi
   done
+
+  if docker compose -f "${COMPOSE_DIR}/docker-compose.yml" exec -T --user usr1cv8 app \
+    sh -ec 'test -r /opt/1cv8/conf/nethasp.ini && grep -Fx "NH_SERVER_ADDR = 172.31.0.1;" /opt/1cv8/conf/nethasp.ini >/dev/null'; then
+    ok "nethasp.ini читается usr1cv8 и указывает на Docker host 172.31.0.1"
+  else
+    fail "nethasp.ini недоступен usr1cv8 или содержит неверный NH_SERVER_ADDR"
+  fi
 
   if docker compose -f "${COMPOSE_DIR}/docker-compose.yml" exec -T app test -f /var/lib/pgpro/std-16/data/PG_VERSION; then
     ok "PG_VERSION виден внутри контейнера"

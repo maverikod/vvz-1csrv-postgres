@@ -97,6 +97,10 @@ pgsql1c_chown_host_data() {
     chown root:root "$cfg"
     chmod 0644 "$cfg"
   done
+  if [[ -f "${etc}/nethasp-8327.ini" ]]; then
+    chown root:root "${etc}/nethasp-8327.ini"
+    chmod 0644 "${etc}/nethasp-8327.ini"
+  fi
 }
 
 # При обновлении с chown по «голым» 1000/1001 — перенос на именованных пользователей.

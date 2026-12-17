@@ -4,8 +4,8 @@ set +x
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 ENV_FILE="$ROOT/.env"
-IMAGE="docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r1"
-PINNED_DIGEST="sha256:386ecbad5e5c709f589668aed5aa657c5f570f36a675567ce5b8aab75af67c23"
+IMAGE="docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r2"
+PINNED_DIGEST="sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18"
 
 docker build --pull=false -f "$ROOT/Dockerfile.8.3.27" -t "$IMAGE" "$ROOT"
 
@@ -32,4 +32,10 @@ fi
 verified_digest="$(docker manifest inspect --verbose "$IMAGE" \
   | sed -n 's/^[[:space:]]*"digest": "\([^"]*\)",/\1/p' | head -1)"
 [[ "$verified_digest" == "$PINNED_DIGEST" ]]
+docker run --rm --entrypoint /bin/sh "$IMAGE@$PINNED_DIGEST" -ec '
+  test "$(stat -c "%u:%g:%a" /opt/1cv8/conf/nethasp.ini)" = 0:0:644
+  su -s /bin/sh usr1cv8 -c "test -r /opt/1cv8/conf/nethasp.ini"
+  grep -Fx "NH_SERVER_ADDR = 172.31.0.1;" /opt/1cv8/conf/nethasp.ini >/dev/null
+'
+"$ROOT/packaging/tests/test-nethasp-upgrade.sh"
 "$ROOT/packaging/build-deb-8.3.27.sh"

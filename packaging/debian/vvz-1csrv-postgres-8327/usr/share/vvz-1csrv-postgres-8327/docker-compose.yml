@@ -2,7 +2,7 @@ name: ${COMPOSE_PROJECT_NAME:-vvz-1csrv-postgres-8327}
 services:
   app:
     restart: unless-stopped
-    image: ${VVZ_IMAGE:-docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r1@sha256:386ecbad5e5c709f589668aed5aa657c5f570f36a675567ce5b8aab75af67c23}
+    image: ${VVZ_IMAGE:-docker.io/vasilyvz/vvz-1csrv-postgres:8.3.27.2214-dual-8.3.19.1351-r2@sha256:02579dab6b478b99cbb64a27c0f972df118d78004b813814c129f724f2e44e18}
     hostname: ${ONEC_HOSTNAME:-devel1c}
     ports:
       - "1540:1540"
@@ -37,6 +37,7 @@ services:
       - ${PGSQL1C_BACKUP:-${PGSQL1C_VAR:-/var/pgsql1c}/backups}:/var/backups/pgsql
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/srv1cv83-8319:/etc/vvz-1c/srv1cv83-8319.conf:ro
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/srv1cv83-8327:/etc/vvz-1c/srv1cv83-8327.conf:ro
+      - ${PGSQL1C_ETC:-/etc/pgsql1c}/nethasp-8327.ini:/opt/1cv8/conf/nethasp.ini:ro
     networks:
       pgsql1c_net:
         ipv4_address: ${PGSQL1C_CONTAINER_IP:-172.31.0.2}

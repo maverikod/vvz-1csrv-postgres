@@ -76,6 +76,25 @@ sudo vvz-1csrv-postgres backup
 ./scripts/pgsql1c-backup.sh
 ```
 
+### Вход в psql и восстановление из бекапа в пакете 8.3.27
+
+Команда `psql` подключается через локальный сокет внутри контейнера от имени `postgres`. По умолчанию открывается база `postgres`. Можно передать имя базы и обычные параметры `psql`.
+
+```bash
+sudo vvz-1csrv-postgres-8327 psql
+sudo vvz-1csrv-postgres-8327 psql dbname
+```
+
+Для восстановления заранее создай пустую целевую базу. Команда `restore` принимает SQL из стандартного ввода и загружает его одной транзакцией. При ошибке SQL транзакция откатывается, а команда возвращает ненулевой код.
+
+```bash
+sudo vvz-1csrv-postgres-8327 psql -c 'CREATE DATABASE dbname TEMPLATE template0'
+set -o pipefail
+bzip2 -t arch.bz2 && bzip2 -cd arch.bz2 | sudo vvz-1csrv-postgres-8327 restore dbname
+# Для уже распакованного дампа:
+sudo vvz-1csrv-postgres-8327 restore dbname < dump.sql
+```
+
 ---
 
 ## 1С: где настройки
