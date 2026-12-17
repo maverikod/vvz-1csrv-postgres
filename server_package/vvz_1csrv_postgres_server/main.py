@@ -2,8 +2,9 @@
 
 The process starts the own HTTPS endpoint of the backup links and then runs
 the adapter application through `create_and_run_server` with the application
-description and the six info blocks of the matrix. No contour command is
-declared here.
+description and the six info blocks of the matrix. The 22 contour commands are
+registered by the custom commands hook of the adapter, so the effective
+`commands.metadata_validation_mode` of the configuration applies to them.
 """
 
 from __future__ import annotations
@@ -12,11 +13,13 @@ import asyncio
 import sys
 from typing import List, Optional
 
+from mcp_proxy_adapter.commands.hooks import register_custom_commands_hook
 from mcp_proxy_adapter.core.app_factory import create_and_run_server
 from mcp_proxy_adapter.core.logging import setup_logging
 
 from ._version import __version__
 from .config import ConfigError, render_runtime_config
+from .contour import register_contour_commands
 from .description import build_app_description, build_info
 from .links import create_links_server
 from .settings import ServerSettings, SettingsError
@@ -37,6 +40,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     except ConfigError as exc:
         print(f"vvz-1csrv-postgres-server: {exc}", file=sys.stderr)
         return 2
+    register_custom_commands_hook(register_contour_commands)
     links_server = create_links_server(settings)
     try:
         asyncio.run(
