@@ -14,7 +14,7 @@ dependencies = ["mcp-proxy-adapter==9.1.2"]
 Homepage = "https://github.com/maverikod/vvz-1csrv-postgres"
 
 [tool.setuptools]
-packages = ["vvz_1csrv_postgres_server"]
+packages = ["vvz_1csrv_postgres_server", "vvz_1csrv_postgres_server.contour"]
 
 [tool.setuptools.dynamic]
 version = { attr = "vvz_1csrv_postgres_server._version.__version__" }
