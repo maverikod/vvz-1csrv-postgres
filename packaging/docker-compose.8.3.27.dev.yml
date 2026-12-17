@@ -1,0 +1,55 @@
+# DEV installation of the 1csrv-postgres server inside the stack container.
+#
+# The DEV line follows the fleet convention: every DEV name carries the -dev
+# suffix and every DEV port is the production port plus 20000, published 1:1
+# (the production line keeps "8010:8010" in its own compose variants).
+#
+# The container joins the shared MCP Proxy network, so the proxy reaches the
+# adapter through the alias 1csrv-postgres-app, which the server certificate
+# (CN=1csrv-postgres-app) covers.
+name: ${COMPOSE_PROJECT_NAME:-vvz-1csrv-postgres-8327-dev}
+services:
+  app:
+    restart: unless-stopped
+    image: ${VVZ_IMAGE:-docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__-dev@__VVZ_DIGEST__}
+    hostname: ${VVZ_HOSTNAME:-1csrv-postgres-app}
+    entrypoint: ["/usr/local/bin/start-vvz-server.sh"]
+    ports:
+      - "${PGSQL1C_LINKS_PORT:-28010}:${PGSQL1C_LINKS_PORT:-28010}"
+    environment:
+      VVZ_ADAPTER_HOST: "0.0.0.0"
+      VVZ_ADAPTER_PORT: "${VVZ_ADAPTER_PORT:-8011}"
+      VVZ_ADAPTER_SERVERNAME: "${VVZ_ADAPTER_SERVERNAME:-1csrv-postgres-app}"
+      VVZ_ADAPTER_ADVERTISED_HOST: "${VVZ_ADAPTER_ADVERTISED_HOST:-1csrv-postgres-app}"
+      VVZ_CERT_DIR: /etc/vvz-1csrv-postgres/certs
+      VVZ_STATE_DIR: "${VVZ_STATE_DIR:-/var/lib/vvz-1csrv-postgres-8327-dev}"
+      VVZ_SERVER_LOG_DIR: "${VVZ_SERVER_LOG_DIR:-/var/log/vvz-1csrv-postgres-8327-dev}"
+      VVZ_LINKS_HOST: "0.0.0.0"
+      VVZ_LINKS_PORT: "${PGSQL1C_LINKS_PORT:-28010}"
+      VVZ_BACKUP_DIR: /var/backups/pgsql
+      VVZ_REGISTRY_DIR: /var/pgsql1c/registry
+      PGSQL1C_BACKUP_LINK_TTL_SECONDS: "${PGSQL1C_BACKUP_LINK_TTL_SECONDS:-3600}"
+      VVZ_REGISTRATION_SERVER_ID: "${VVZ_REGISTRATION_SERVER_ID:-1csrv-postgres-dev}"
+      VVZ_REGISTRATION_SERVER_NAME: "${VVZ_REGISTRATION_SERVER_NAME:-1csrv-postgres-dev}"
+      # The registration identity of the project: the iddev of its projectid.
+      VVZ_REGISTRATION_INSTANCE_UUID: "${VVZ_REGISTRATION_INSTANCE_UUID:-e26aa4fd-6d4c-40a2-9d56-58bb3bc8b11a}"
+    volumes:
+      - ${PGSQL1C_CERTS:-/etc/pgsql1c/certs-dev}:/etc/vvz-1csrv-postgres/certs:ro
+      - ${PGSQL1C_REGISTRY:-/var/pgsql1c/registry-dev}:/var/pgsql1c/registry
+      - ${PGSQL1C_BACKUP:-/var/pgsql1c/backups-dev}:/var/backups/pgsql
+    networks:
+      pgsql1c_dev_net:
+        aliases:
+          - 1csrv-postgres-app
+          - 1csrv-postgres-app-1
+      smart-assistant:
+        aliases:
+          - 1csrv-postgres-app
+          - 1csrv-postgres-app-1
+
+networks:
+  pgsql1c_dev_net:
+    name: ${PGSQL1C_DEV_NETWORK_NAME:-vvz-1csrv-postgres-8327-dev_pgsql1c_dev_net}
+  smart-assistant:
+    external: true
+    name: ${PGSQL1C_PROXY_NETWORK:-smart-assistant}

@@ -1,0 +1,45 @@
+#!/bin/bash
+set -e
+
+SHARE=/usr/share/vvz-1csrv-postgres-8327-dev
+PINNED_IMAGE='docker.io/vasilyvz/vvz-1csrv-postgres:__VVZ_VERSION__-dev@__VVZ_DIGEST__'
+
+# The DEV installation owns its own directories: it never reads or writes a
+# production directory.
+install -d -m 0755 /etc/pgsql1c
+install -d -m 0750 /var/lib/vvz-1csrv-postgres-8327-dev
+install -d -m 0750 /var/log/vvz-1csrv-postgres-8327-dev
+install -d -m 0750 /var/pgsql1c/registry-dev
+install -d -m 0750 /var/pgsql1c/backups-dev
+install -d -m 0750 /etc/pgsql1c/certs-dev
+
+CFG=/etc/default/pgsql1c-stack-8327-dev
+if [ ! -f "$CFG" ] && [ -f "$SHARE/pgsql1c-stack-8327-dev.default" ]; then
+  cp -a "$SHARE/pgsql1c-stack-8327-dev.default" "$CFG"
+fi
+IMAGE_CFG=/etc/default/vvz-1csrv-postgres-8327-dev
+if [ ! -f "$IMAGE_CFG" ] && [ -f "$SHARE/vvz-1csrv-postgres-8327-dev.default" ]; then
+  cp -a "$SHARE/vvz-1csrv-postgres-8327-dev.default" "$IMAGE_CFG"
+fi
+
+# The package pins the image of its own pass; an existing configuration keeps
+# every other key and only follows the pinned image.
+if [ -f "$IMAGE_CFG" ]; then
+  tmp=$(mktemp)
+  awk -v image="$PINNED_IMAGE" '
+    /^VVZ_IMAGE=/ { print "VVZ_IMAGE=" image; found=1; next }
+    { print }
+    END { if (!found) print "VVZ_IMAGE=" image }
+  ' "$IMAGE_CFG" >"$tmp"
+  chmod --reference="$IMAGE_CFG" "$tmp" 2>/dev/null || true
+  mv "$tmp" "$IMAGE_CFG"
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl daemon-reload 2>/dev/null || true
+  systemctl enable vvz-1csrv-postgres-8327-dev.service 2>/dev/null || true
+fi
+
+# The unit is not started here: the fleet lease manager starts the DEV service
+# when it takes the lease of this pass.
+exit 0

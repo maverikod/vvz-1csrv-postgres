@@ -1,0 +1,34 @@
+# DEV installation of the 1csrv-postgres server (source of the compose variables).
+
+COMPOSE_PROJECT_DIR=/usr/share/vvz-1csrv-postgres-8327-dev
+COMPOSE_PROJECT_NAME=vvz-1csrv-postgres-8327-dev
+
+# DEV host directories: the DEV installation never reads or writes a production directory.
+PGSQL1C_LOG=/var/log/vvz-1csrv-postgres-8327-dev
+PGSQL1C_ETC=/etc/pgsql1c
+PGSQL1C_BACKUP=/var/pgsql1c/backups-dev
+PGSQL1C_REGISTRY=/var/pgsql1c/registry-dev
+PGSQL1C_CERTS=/etc/pgsql1c/certs-dev
+
+# The published port of the own HTTPS endpoint of the backup links: production 8010 + 20000.
+PGSQL1C_LINKS_PORT=28010
+# The adapter port inside the container; the MCP Proxy reaches it by the network alias.
+VVZ_ADAPTER_PORT=8011
+VVZ_ADAPTER_SERVERNAME=1csrv-postgres-app
+VVZ_ADAPTER_ADVERTISED_HOST=1csrv-postgres-app
+VVZ_STATE_DIR=/var/lib/vvz-1csrv-postgres-8327-dev
+VVZ_SERVER_LOG_DIR=/var/log/vvz-1csrv-postgres-8327-dev
+
+# The shared MCP Proxy network and the network of the DEV installation.
+PGSQL1C_PROXY_NETWORK=smart-assistant
+PGSQL1C_DEV_NETWORK_NAME=vvz-1csrv-postgres-8327-dev_pgsql1c_dev_net
+
+# The registration id of the DEV server in the MCP Proxy.
+VVZ_REGISTRATION_SERVER_ID=1csrv-postgres-dev
+VVZ_REGISTRATION_SERVER_NAME=1csrv-postgres-dev
+# The registration identity of the project: the iddev of its projectid. The
+# deploy writes this key from the projectid file of the project.
+VVZ_REGISTRATION_INSTANCE_UUID=e26aa4fd-6d4c-40a2-9d56-58bb3bc8b11a
+
+# The lifetime of a backup link, seconds.
+PGSQL1C_BACKUP_LINK_TTL_SECONDS=3600

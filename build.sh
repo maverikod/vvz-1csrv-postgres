@@ -2,11 +2,20 @@
 # One build and publication pass of the project, in this order:
 #   1. build the Docker image and push it to Docker Hub,
 #   2. build the Debian package pinned to the digest of the pushed image,
-#   3. build the client package and publish it to PyPI.
+#   3. build the client package and publish it to PyPI,
+#   4. deploy the candidate: the DEV line under a lease of the fleet lease
+#      manager on the verification host, the production line directly.
 # Every step is mandatory in the same pass: no argument, environment variable
 # or build setting skips the image push or the client publication, and a failed
 # push or upload stops the pass with a non-zero exit.
 # build.sh never writes VERSION: the version is read from that file.
+#
+# Usage: ./build.sh [--dev yes|no]
+#   --dev yes  the DEV line (the default): every artefact carries the -dev
+#              suffix and the candidate is deployed on the verification host
+#              under a lease of the fleet lease manager.
+#   --dev no   the production line: no artefact carries a suffix; the pass is
+#              refused outside the main branch of the authoritative checkout.
 set -euo pipefail
 set +x
 
@@ -15,14 +24,56 @@ VERSION_FILE="$ROOT/VERSION"
 [[ -f "$VERSION_FILE" ]] || { echo "Missing $VERSION_FILE" >&2; exit 1; }
 VERSION="$(tr -d '[:space:]' < "$VERSION_FILE")"
 [[ -n "$VERSION" ]] || { echo "Empty version in $VERSION_FILE" >&2; exit 1; }
-IMAGE="docker.io/vasilyvz/vvz-1csrv-postgres:${VERSION}"
-CLIENT_DIST="vvz-1csrv-postgres-client"
 PYTHON="${PYTHON:-python3}"
 
+# The line of this pass. The only accepted argument selects the line; neither
+# an argument nor an environment variable skips the push of the image or the
+# publication of the client.
+DEV=yes
 if [[ $# -gt 0 ]]; then
-  echo "build.sh takes no arguments (got: $*)" >&2
-  echo "the image push and the client publication are mandatory in every pass" >&2
-  exit 1
+  if [[ $# -ne 2 || "$1" != "--dev" ]]; then
+    echo "build.sh accepts only '--dev yes' or '--dev no' (got: $*)" >&2
+    echo "the image push and the client publication are mandatory in every pass" >&2
+    exit 1
+  fi
+  case "$2" in
+    yes) DEV=yes ;;
+    no) DEV=no ;;
+    *)
+      echo "build.sh accepts only '--dev yes' or '--dev no' (got: $*)" >&2
+      exit 1
+      ;;
+  esac
+fi
+
+if [[ "$DEV" == yes ]]; then
+  IMAGE="docker.io/vasilyvz/vvz-1csrv-postgres:${VERSION}-dev"
+  CLIENT_DIST="vvz-1csrv-postgres-client-dev"
+  DEB_SCRIPT="$ROOT/packaging/build-deb-8.3.27-dev.sh"
+  DEB_NAME="vvz-1csrv-postgres-8327-dev_${VERSION}_all.deb"
+else
+  IMAGE="docker.io/vasilyvz/vvz-1csrv-postgres:${VERSION}"
+  CLIENT_DIST="vvz-1csrv-postgres-client"
+  DEB_SCRIPT="$ROOT/packaging/build-deb-8.3.27.sh"
+  DEB_NAME="vvz-1csrv-postgres-8327_${VERSION}_all.deb"
+fi
+
+if [[ "$DEV" == no ]]; then
+  # The production line is built only from the main branch of the authoritative
+  # checkout; the DEV line is built from the working branch of this pass.
+  branch="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
+  [[ "$branch" == "main" ]] || {
+    echo "The production pass runs from the main branch only (now: $branch)." >&2
+    exit 1
+  }
+  git -C "$ROOT" diff --quiet || { echo "The working tree is dirty." >&2; exit 1; }
+  git -C "$ROOT" diff --cached --quiet || { echo "The index is dirty." >&2; exit 1; }
+  local_main="$(git -C "$ROOT" rev-parse main)"
+  remote_main="$(git -C "$ROOT" rev-parse origin/main)"
+  [[ "$local_main" == "$remote_main" ]] || {
+    echo "main differs from origin/main." >&2
+    exit 1
+  }
 fi
 
 # Docker Hub credentials live in /etc/default/dockerhub (root:root 0600) and are
@@ -76,7 +127,8 @@ docker build --pull=false -f "$ROOT/Dockerfile.8.3.27" -t "$IMAGE" "$ROOT"
 
 tmp_config="$(mktemp -d)"
 dist_dir="$(mktemp -d)"
-trap 'rm -rf "$tmp_config" "$dist_dir"' EXIT
+work_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_config" "$dist_dir" "$work_dir"' EXIT
 export DOCKER_CONFIG="$tmp_config"
 printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
 unset DOCKERHUB_TOKEN
@@ -99,12 +151,53 @@ docker run --rm --entrypoint /bin/sh "$IMAGE@$DIGEST" -ec '
 "$ROOT/packaging/tests/test-nethasp-upgrade.sh"
 
 # 2. Debian package of the host installation, pinned to the pushed digest.
-VVZ_IMAGE_DIGEST="$DIGEST" "$ROOT/packaging/build-deb-8.3.27.sh"
+VVZ_IMAGE_DIGEST="$DIGEST" "$DEB_SCRIPT"
+DEB_FILE="$ROOT/packaging/$DEB_NAME"
+[[ -f "$DEB_FILE" ]] || { echo "The Debian package $DEB_FILE is missing." >&2; exit 1; }
 
 # 3. Client package: build and publish to PyPI in the same pass.
-"$PYTHON" -m pip install --quiet --upgrade build twine
-"$PYTHON" -m build --outdir "$dist_dir" "$ROOT/client_package"
-"$PYTHON" -m twine upload --non-interactive "$dist_dir"/*
+# The tools of the pass live in their own environment: a system Python that is
+# externally managed keeps its own installation untouched.
+CLIENT_PYTHON="$PYTHON"
+client_env="$(mktemp -d)/client-venv"
+if "$PYTHON" -m venv "$client_env" >/dev/null 2>&1 \
+  && "$client_env/bin/pip" install --quiet --upgrade build twine >/dev/null 2>&1; then
+  CLIENT_PYTHON="$client_env/bin/python"
+else
+  "$PYTHON" -c "import build, twine" || {
+    echo "The build and twine tools are missing and the system Python is externally managed." >&2
+    exit 1
+  }
+  echo "The tools of the pass are the installed build and twine." >&2
+fi
+if [[ "$DEV" == yes ]]; then
+  # The DEV line publishes its own distribution; the module name is unchanged.
+  mkdir -p "$work_dir/client"
+  cp -a "$ROOT/client_package" "$work_dir/client/client_package"
+  cp -f "$ROOT/VERSION" "$work_dir/client/VERSION"
+  sed -i 's/^name = "vvz-1csrv-postgres-client"$/name = "vvz-1csrv-postgres-client-dev"/' \
+    "$work_dir/client/client_package/pyproject.toml"
+  grep -q 'name = "vvz-1csrv-postgres-client-dev"' "$work_dir/client/client_package/pyproject.toml" || {
+    echo "The DEV distribution name of the client was not applied." >&2
+    exit 1
+  }
+  "$CLIENT_PYTHON" -m build --outdir "$dist_dir" "$work_dir/client/client_package"
+else
+  "$CLIENT_PYTHON" -m build --outdir "$dist_dir" "$ROOT/client_package"
+fi
+"$CLIENT_PYTHON" -m twine upload --non-interactive "$dist_dir"/*
 
-printf 'Published image %s@%s, the Debian package and the client %s %s\n' \
-  "$IMAGE" "$DIGEST" "$CLIENT_DIST" "$VERSION"
+# 4. The candidate is deployed: the DEV line under a lease of the fleet lease
+# manager, the production line directly on the verification host.
+if [[ "$DEV" == yes ]]; then
+  VVZ_VERSION="$VERSION" \
+  VVZ_DEB="$DEB_FILE" \
+    "$ROOT/packaging/dev-deploy.sh"
+else
+  VVZ_VERSION="$VERSION" \
+  VVZ_DEB="$DEB_FILE" \
+    "$ROOT/packaging/prod-deploy.sh"
+fi
+
+printf 'Published image %s@%s, the Debian package %s and the client %s %s\n' \
+  "$IMAGE" "$DIGEST" "$DEB_NAME" "$CLIENT_DIST" "$VERSION"
