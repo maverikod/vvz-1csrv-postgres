@@ -1,0 +1,1016 @@
+{
+  "matrix_version": "1.0.0",
+  "project": {
+    "id": "cc05ed61-69c1-4293-8ef8-f7e3c24a59d4",
+    "name": "1csrv-postgres",
+    "kind": "service",
+    "file_access": "local",
+    "dev_environment": "available"
+  },
+  "authority": {
+    "matrix_todo_id": "3c71a756-8fbc-4f6c-9885-eb2ab152897d",
+    "matrix_todo_title": "Матрица команд, связи параметров и контракты результатов",
+    "matrix_todo_updated_at": "2026-12-17T17:44:48.820081+00:00",
+    "matrix_todo_description_hash": "516be21b198c08253a457b5e0b596868ebad63e110ecf1a5e4ff23c3706e3f07",
+    "root_todo_id": "8550117a-eee4-480a-b661-d2699718688a",
+    "step_todo_id": "d1eb7764-e658-4683-9834-37926f6254a9",
+    "children": [
+      {"todo_id": "f8fd1834-0916-416c-9d7f-f67b3ea034af", "group": "A-backups", "updated_at": "2026-12-17T17:44:49.219750+00:00", "description_hash": "6961dda97cdf7a399b9b591c61251eae65b0a29e97d578df5d55c0e186305de9"},
+      {"todo_id": "f5461809-331a-4b59-838d-2a4b7e4ef6a8", "group": "B-bases", "updated_at": "2026-12-17T16:59:02.855018+00:00", "description_hash": "7f28bedd330cec3f9fa6baf3704bf914eec53448c4987be37b2fcfc0125e72bc"},
+      {"todo_id": "864fa004-bb42-44b1-bb1b-3925d88735b4", "group": "C-registry", "updated_at": "2026-12-17T16:59:09.314808+00:00", "description_hash": "31e436d288ac79a7f35ba35f3b7a3dfe354ccc11dfb47cad91123dda2553d28a"},
+      {"todo_id": "95dc6439-e576-45b3-8767-9da6f39dad6f", "group": "D-control", "updated_at": "2026-12-17T16:57:31.867709+00:00", "description_hash": "c76ca5fbc2d9fd1d6d4fe01974ba295973742353a92e91b4b1fe2565070c8567"}
+    ]
+  },
+  "standard": {
+    "metadata_version": "9.1.0",
+    "adapter_version": "9.1.2",
+    "doc_store_document": "5d9fcfb5-b791-4863-8928-faa73c590bbf",
+    "metadata_validation_mode": 2,
+    "command_base": "mcp-proxy-adapter 9.1.2 Command classes registered with registry.register(cls, \"custom\")",
+    "required_metadata_fields": ["effect", "domains", "domain_version", "descr", "description", "parameters_schema", "return_value", "error_cases", "usage_examples", "work_functions", "work_function_version"],
+    "descr_min_chars": 1,
+    "descr_max_chars": 120,
+    "description_max_chars": 1200,
+    "parameter_description_max_chars": 800,
+    "usage_example_max_bytes": 1024,
+    "usage_example_comment_max_chars": 120,
+    "work_functions_min": 1,
+    "work_functions_max": 4,
+    "work_function_version": 1,
+    "minimal_functions_declared": false,
+    "additional_properties": false,
+    "adapter_written_error_codes": [-32602, -32603],
+    "domain_error_data_schema": {
+      "type": "object",
+      "properties": {
+        "domain_code": {"type": "string"},
+        "field": {"type": "string"},
+        "value": {},
+        "store": {"type": "string"},
+        "when": {"type": "string"}
+      },
+      "required": ["domain_code", "field", "store"]
+    },
+    "domain_error_data_schema_extended": {
+      "type": "object",
+      "properties": {
+        "domain_code": {"type": "string"},
+        "field": {"type": "string"},
+        "value": {},
+        "store": {"type": "string"},
+        "when": {"type": "string"},
+        "exit_code": {"type": "integer"},
+        "stderr_tail": {"type": "string"}
+      },
+      "required": ["domain_code", "field", "store"]
+    }
+  },
+  "envelope": {
+    "success": {"success": true, "data": {"type": "object"}},
+    "error": {"success": false, "error": {"code": "negative integer", "message": "string", "data": "the domain error data schema"}}
+  },
+  "validation_order": ["unknown_parameters", "parameter_relations", "required_parameters", "types_and_values_of_every_supplied_parameter"],
+  "paths": {
+    "backup_dir_container": "/var/backups/pgsql",
+    "backup_dir_host": "/var/pgsql1c/backups",
+    "pgdata": "/var/lib/pgpro/std-16/data",
+    "binaries": "/opt/pgpro/std-16/bin"
+  },
+  "operation_lock": {
+    "exclusive_commands": ["backup_create", "base_create", "base_delete", "base_restore_from_backup", "base_restore_from_file", "service_start", "service_stop", "service_restart"],
+    "read_commands_take_no_lock": true
+  },
+  "server_description": {
+    "app_description": {
+      "title": "1C:Enterprise and PostgreSQL stack service",
+      "details": {"command": "help", "params": {}}
+    },
+    "app_title_max_chars": 80,
+    "info_blocks": [
+      {"id": "overview", "title": "What the 1C and PostgreSQL stack service does"},
+      {"id": "backups", "title": "Backups and download links"},
+      {"id": "bases", "title": "PostgreSQL databases"},
+      {"id": "registry", "title": "Archive records and cron schedules"},
+      {"id": "services", "title": "PostgreSQL and 1C service control"},
+      {"id": "errors", "title": "Domain errors"}
+    ],
+    "registration": {
+      "register_url": "https://mcp-proxy:3004/register",
+      "unregister_url": "https://mcp-proxy:3004/unregister",
+      "server_id_dev": "1csrv-postgres-dev",
+      "auto_on_startup": true,
+      "heartbeat": {"url": "https://mcp-proxy:3004/proxy/heartbeat", "interval": 30}
+    },
+    "settings": {
+      "backup_link_ttl_seconds": {"name": "backup_link_ttl_seconds", "default": 3600, "host_variable": "PGSQL1C_BACKUP_LINK_TTL_SECONDS"}
+    },
+    "own_https_endpoint": {
+      "route": "/backup-links/{link_id}/{file_name}",
+      "methods": ["GET", "HEAD"],
+      "protocol": "https",
+      "link_id": "uuid4",
+      "responses": {"known_link": 200, "unknown_link_id": 404, "expired_ttl": 410},
+      "range_support": true
+    },
+    "transfer_upload_session": ["transfer_upload_begin", "PUT chunks", "transfer_upload_complete"]
+  },
+  "parameters": [
+    {"name": "db_name", "type": "string", "constraints": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$", "not_a_template_database": true}, "description": "Имя базы данных PostgreSQL на сервере стека"},
+    {"name": "file_name", "type": "string", "constraints": {"pattern": "^[A-Za-z0-9._-]{1,240}\\.bz2$", "no_path_separators": true}, "description": "Имя файла бекапа в каталоге бекапов контейнера"},
+    {"name": "transfer_id", "type": "string", "constraints": {"format": "uuid4", "session_must_be_completed": true}, "description": "Идентификатор завершённой transfer-сессии загрузки файла"},
+    {"name": "record_id", "type": "string", "constraints": {"format": "uuid4"}, "description": "Идентификатор записи архивной копии в реестре"},
+    {"name": "schedule_id", "type": "string", "constraints": {"format": "uuid4"}, "description": "Идентификатор записи cron-расписания в реестре"},
+    {"name": "cron_expression", "type": "string", "constraints": {"fields": 5, "field_separator": " ", "fields_order": ["minute", "hour", "day", "month", "day-of-week"], "min_length": 1, "max_length": 100}, "description": "Расписание в формате cron из пяти полей"},
+    {"name": "enabled", "type": "boolean", "constraints": {"default": true}, "description": "Признак включённости записи расписания"},
+    {"name": "note", "type": "string", "constraints": {"min_length": 0, "max_length": 500}, "description": "Произвольное примечание к записи реестра"},
+    {"name": "target", "type": "string", "constraints": {"enum": ["postgresql", "onec"]}, "description": "Управляемая служба стека"},
+    {"name": "onec_instance", "type": "string", "constraints": {"enum": ["8.3.19", "8.3.27"]}, "description": "Экземпляр сервера 1С в dual-стеке"},
+    {"name": "owner", "type": "string", "constraints": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$", "default": "postgres"}, "description": "Роль PostgreSQL — владелец создаваемой базы"},
+    {"name": "drop_existing", "type": "boolean", "constraints": {"default": false}, "description": "Разрешить удаление существующей базы перед восстановлением"},
+    {"name": "limit", "type": "integer", "constraints": {"minimum": 1, "maximum": 1000, "default": 100}, "description": "Максимальное число записей в ответе"},
+    {"name": "offset", "type": "integer", "constraints": {"minimum": 0, "maximum": 1000000, "default": 0}, "description": "Смещение начала выдачи списка"}
+  ],
+  "rows": [
+    {
+      "command": "backup_list", "group": "A-backups", "effect": "read", "domains": ["backup", "operations"], "domain_version": 1,
+      "descr": "List the backup files of the stack with size and checksum",
+      "description": "Вернуть список файлов бекапов в каталоге бекапов контейнера с метаданными и ссылкой на запись реестра.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": [],
+      "parameters": {
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "optional"},
+        "limit": {"allowed_types": ["integer"], "allowed_values": {"minimum": 1, "maximum": 1000, "default": 100}, "presence": "optional"},
+        "offset": {"allowed_types": ["integer"], "allowed_values": {"minimum": 0, "maximum": 1000000, "default": 0}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "backup_list", "params": {"limit": 100}, "description": "List the first page of backup files"}],
+      "side_effects": "Побочных эффектов нет: чтение каталога /var/backups/pgsql и файла реестра; блокировка операций не берётся.",
+      "result_contract": {
+        "success": {
+          "description": "Список файлов бекапов с метаданными и счётчиками выдачи.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {"type": "array", "items": {"type": "object", "properties": {
+                "file_name": {"type": "string"},
+                "file_path": {"type": "string", "absolute_path_in_container": true},
+                "db_name": {"type": ["string", "null"]},
+                "size_bytes": {"type": "integer"},
+                "modified_at": {"type": "string", "format": "date-time"},
+                "sha256": {"type": ["string", "null"]},
+                "record_id": {"type": ["string", "null"], "format": "uuid4"}
+              }, "required": ["file_name", "file_path", "db_name", "size_bytes", "modified_at", "sha256", "record_id"]}},
+              "total_count": {"type": "integer"},
+              "returned_count": {"type": "integer"},
+              "has_more": {"type": "boolean"}
+            },
+            "required": ["items", "total_count", "returned_count", "has_more"]
+          }
+        },
+        "errors": [
+          {"code": -32023, "name": "STORAGE_UNAVAILABLE", "message": "Backup directory is unavailable", "condition": "Каталог бекапов не смонтирован, недоступен или недоступен для чтения.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"}
+        ]
+      }
+    },
+    {
+      "command": "backup_create", "group": "A-backups", "effect": "write", "domains": ["backup", "operations"], "domain_version": 1,
+      "descr": "Create a bzip2 pg_dump backup file of one database",
+      "description": "Сделать pg_dump указанной базы и записать сжатый bzip2-дамп в каталог бекапов контейнера.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": ["db_name"],
+      "parameters": {
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "required"},
+        "file_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9._-]{1,240}\\.bz2$"}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "backup_create", "params": {"db_name": "b1"}, "description": "Dump base b1 with a generated file name"}],
+      "side_effects": "Запуск pg_dump от пользователя postgres внутри контейнера; создание файла в /var/backups/pgsql; удержание глобальной блокировки операций; запись в журнал сервера. Запись реестра НЕ создаётся.",
+      "result_contract": {
+        "success": {
+          "description": "Созданный файл бекапа с путём, размером и контрольной суммой.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "file_name": {"type": "string"},
+              "file_path": {"type": "string", "absolute_path_in_container": true},
+              "db_name": {"type": "string"},
+              "size_bytes": {"type": "integer"},
+              "sha256": {"type": "string"},
+              "created_at": {"type": "string", "format": "date-time"},
+              "duration_seconds": {"type": "number"}
+            },
+            "required": ["file_name", "file_path", "db_name", "size_bytes", "sha256", "created_at", "duration_seconds"]
+          }
+        },
+        "errors": [
+          {"code": -32001, "name": "BASE_NOT_FOUND", "message": "Database not found", "condition": "База с указанным именем отсутствует в pg_database сервера стека.", "field": "db_name", "store": "postgresql"},
+          {"code": -32005, "name": "BACKUP_FILE_EXISTS", "message": "Backup file already exists", "condition": "Файл с указанным именем уже существует, перезапись не выполняется.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"},
+          {"code": -32020, "name": "BACKUP_FAILED", "message": "Backup command failed", "condition": "pg_dump завершился ненулевым кодом возврата, файл бекапа не создан.", "field": "db_name", "store": "pg_dump"},
+          {"code": -32023, "name": "STORAGE_UNAVAILABLE", "message": "Backup directory is unavailable", "condition": "Каталог бекапов не смонтирован, недоступен или недоступен для чтения.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32012, "name": "OPERATION_IN_PROGRESS", "message": "Another operation is in progress", "condition": "Глобальная блокировка операций занята другой изменяющей командой.", "field": "command", "store": "operation_lock"}
+        ]
+      }
+    },
+    {
+      "command": "backup_download_link", "group": "A-backups", "effect": "write", "domains": ["backup", "security"], "domain_version": 1,
+      "descr": "Issue a time-limited https download link for one backup file",
+      "description": "Выдать ссылку на скачивание файла бекапа через собственный https-эндпоинт сервера (не через маршрут /downloads адаптера).",
+      "work_functions": ["manage_backups", "download_files_from_service"], "work_function_version": 1,
+      "required": ["file_name"],
+      "parameters": {
+        "file_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9._-]{1,240}\\.bz2$"}, "presence": "required"}
+      },
+      "usage_examples": [{"command": "backup_download_link", "params": {"file_name": "b1-1-08.00.bz2"}, "description": "Issue a link for one backup file"}],
+      "side_effects": "Создаёт запись ссылки (uuid4 + срок жизни) в хранилище ссылок сервера; файл не копируется и не перемещается; ссылка не логируется. Команда сервера, в контур клиента НЕ входит.",
+      "result_contract": {
+        "success": {
+          "description": "Выданная ссылка с идентификатором, сроком жизни и метаданными файла.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "link_id": {"type": "string", "format": "uuid4"},
+              "url": {"type": "string", "absolute_https_url": true},
+              "file_name": {"type": "string"},
+              "size_bytes": {"type": "integer"},
+              "sha256": {"type": ["string", "null"]},
+              "expires_at": {"type": "string", "format": "date-time"},
+              "ttl_seconds": {"type": "integer", "setting": "backup_link_ttl_seconds", "default": 3600},
+              "access_mode": {"type": "string", "const": "link_id"}
+            },
+            "required": ["link_id", "url", "file_name", "size_bytes", "sha256", "expires_at", "ttl_seconds", "access_mode"]
+          }
+        },
+        "errors": [
+          {"code": -32004, "name": "BACKUP_FILE_NOT_FOUND", "message": "Backup file not found", "condition": "Файл с указанным именем отсутствует в каталоге бекапов контейнера.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32019, "name": "LINK_STORE_UNAVAILABLE", "message": "Link store is unavailable", "condition": "Хранилище выданных ссылок недоступно, ссылка не создаётся.", "field": "file_name", "store": "link_store"},
+          {"code": -32023, "name": "STORAGE_UNAVAILABLE", "message": "Backup directory is unavailable", "condition": "Каталог бекапов не смонтирован, недоступен или недоступен для чтения.", "field": "file_name", "store": "backup_dir"}
+        ]
+      }
+    },
+    {
+      "command": "base_list", "group": "B-bases", "effect": "read", "domains": ["operations"], "domain_version": 1,
+      "descr": "List the PostgreSQL databases of the stack",
+      "description": "Вернуть список баз данных PostgreSQL на сервере стека.",
+      "work_functions": ["observe_service"], "work_function_version": 1,
+      "required": [],
+      "parameters": {
+        "limit": {"allowed_types": ["integer"], "allowed_values": {"minimum": 1, "maximum": 1000, "default": 100}, "presence": "optional"},
+        "offset": {"allowed_types": ["integer"], "allowed_values": {"minimum": 0, "maximum": 1000000, "default": 0}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "base_list", "params": {"limit": 50}, "description": "List the first fifty databases"}],
+      "side_effects": "Побочных эффектов нет: чтение pg_database; блокировка операций не берётся.",
+      "result_contract": {
+        "success": {
+          "description": "Список баз с владельцем, кодировкой, размером и признаком подключений.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {"type": "array", "items": {"type": "object", "properties": {
+                "db_name": {"type": "string"},
+                "owner": {"type": "string"},
+                "encoding": {"type": "string"},
+                "size_bytes": {"type": "integer"},
+                "has_active_connections": {"type": "boolean"}
+              }, "required": ["db_name", "owner", "encoding", "size_bytes", "has_active_connections"]}},
+              "total_count": {"type": "integer"},
+              "returned_count": {"type": "integer"},
+              "has_more": {"type": "boolean"}
+            },
+            "required": ["items", "total_count", "returned_count", "has_more"]
+          }
+        },
+        "errors": [
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"}
+        ]
+      }
+    },
+    {
+      "command": "base_create", "group": "B-bases", "effect": "write", "domains": ["operations"], "domain_version": 1,
+      "descr": "Create one empty PostgreSQL database with an optional owner",
+      "description": "Создать пустую базу данных PostgreSQL.",
+      "work_functions": ["run_checks_and_commands"], "work_function_version": 1,
+      "required": ["db_name"],
+      "parameters": {
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "required"},
+        "owner": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$", "default": "postgres"}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "base_create", "params": {"db_name": "b2"}, "description": "Create base b2 owned by postgres"}],
+      "side_effects": "Выполняет CREATE DATABASE внутри контейнера; удерживает глобальную блокировку операций; база появляется в pg_database и в PGDATA.",
+      "result_contract": {
+        "success": {
+          "description": "Созданная база с владельцем и кодировкой.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "db_name": {"type": "string"},
+              "owner": {"type": "string"},
+              "encoding": {"type": "string"},
+              "created_at": {"type": "string", "format": "date-time"}
+            },
+            "required": ["db_name", "owner", "encoding", "created_at"]
+          }
+        },
+        "errors": [
+          {"code": -32002, "name": "BASE_EXISTS", "message": "Database already exists", "condition": "База с указанным именем уже существует, и операция не разрешает её удаление.", "field": "db_name", "store": "postgresql"},
+          {"code": -32018, "name": "ROLE_NOT_FOUND", "message": "PostgreSQL role not found", "condition": "Роль-владелец создаваемой базы отсутствует в pg_roles.", "field": "owner", "store": "postgresql"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"},
+          {"code": -32012, "name": "OPERATION_IN_PROGRESS", "message": "Another operation is in progress", "condition": "Глобальная блокировка операций занята другой изменяющей командой.", "field": "command", "store": "operation_lock"}
+        ]
+      }
+    },
+    {
+      "command": "base_delete", "group": "B-bases", "effect": "delete", "domains": ["operations"], "domain_version": 1,
+      "descr": "Drop one PostgreSQL database and all its data",
+      "description": "Удалить базу данных PostgreSQL вместе со всеми её данными.",
+      "work_functions": ["run_checks_and_commands"], "work_function_version": 1,
+      "required": ["db_name"],
+      "parameters": {
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "required"}
+      },
+      "usage_examples": [{"command": "base_delete", "params": {"db_name": "b2"}, "description": "Drop base b2 when no client is connected"}],
+      "side_effects": "Выполняет DROP DATABASE; данные базы и её файлы в PGDATA удаляются безвозвратно; файлы бекапов и записи реестра НЕ затрагиваются; удерживается глобальная блокировка.",
+      "result_contract": {
+        "success": {
+          "description": "Удалённая база с моментом удаления.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "db_name": {"type": "string"},
+              "dropped_at": {"type": "string", "format": "date-time"}
+            },
+            "required": ["db_name", "dropped_at"]
+          }
+        },
+        "errors": [
+          {"code": -32001, "name": "BASE_NOT_FOUND", "message": "Database not found", "condition": "База с указанным именем отсутствует в pg_database сервера стека.", "field": "db_name", "store": "postgresql"},
+          {"code": -32003, "name": "BASE_IN_USE", "message": "Database has active connections", "condition": "У базы есть активные подключения, поэтому DROP DATABASE невозможен.", "field": "db_name", "store": "postgresql"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"},
+          {"code": -32012, "name": "OPERATION_IN_PROGRESS", "message": "Another operation is in progress", "condition": "Глобальная блокировка операций занята другой изменяющей командой.", "field": "command", "store": "operation_lock"}
+        ]
+      }
+    },
+    {
+      "command": "base_restore_from_backup", "group": "B-bases", "effect": "write", "domains": ["backup", "operations"], "domain_version": 1,
+      "descr": "Restore one database from a backup file of the backup directory",
+      "description": "Восстановить базу из файла бекапа каталога бекапов контейнера.",
+      "work_functions": ["manage_backups", "run_checks_and_commands"], "work_function_version": 1,
+      "required": ["db_name", "file_name"],
+      "parameters": {
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "required"},
+        "file_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9._-]{1,240}\\.bz2$"}, "presence": "required"},
+        "drop_existing": {"allowed_types": ["boolean"], "allowed_values": {"default": false}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "base_restore_from_backup", "params": {"db_name": "b1", "file_name": "b1-1-08.00.bz2", "drop_existing": true}, "description": "Restore base b1 from one backup file"}],
+      "side_effects": "При drop_existing=true существующая база удаляется и создаётся заново; при отсутствии базы она создаётся; данные базы перезаписываются; файл бекапа не изменяется; удерживается глобальная блокировка.",
+      "result_contract": {
+        "success": {
+          "description": "Восстановленная база с указанием файла и факта пересоздания.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "db_name": {"type": "string"},
+              "file_name": {"type": "string"},
+              "restored_at": {"type": "string", "format": "date-time"},
+              "duration_seconds": {"type": "number"},
+              "dropped_existing": {"type": "boolean"}
+            },
+            "required": ["db_name", "file_name", "restored_at", "duration_seconds", "dropped_existing"]
+          }
+        },
+        "errors": [
+          {"code": -32004, "name": "BACKUP_FILE_NOT_FOUND", "message": "Backup file not found", "condition": "Файл с указанным именем отсутствует в каталоге бекапов контейнера.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32022, "name": "DUMP_FORMAT_UNSUPPORTED", "message": "Dump format is not supported", "condition": "Файл не является bzip2-дампом pg_dump, пригодным для восстановления.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32002, "name": "BASE_EXISTS", "message": "Database already exists", "condition": "База с указанным именем уже существует, и операция не разрешает её удаление.", "field": "db_name", "store": "postgresql"},
+          {"code": -32003, "name": "BASE_IN_USE", "message": "Database has active connections", "condition": "У базы есть активные подключения, поэтому DROP DATABASE невозможен.", "field": "db_name", "store": "postgresql"},
+          {"code": -32021, "name": "RESTORE_FAILED", "message": "Restore command failed", "condition": "Восстановление дампа завершилось ненулевым кодом возврата.", "field": "db_name", "store": "pg_restore"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"},
+          {"code": -32023, "name": "STORAGE_UNAVAILABLE", "message": "Backup directory is unavailable", "condition": "Каталог бекапов не смонтирован, недоступен или недоступен для чтения.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32012, "name": "OPERATION_IN_PROGRESS", "message": "Another operation is in progress", "condition": "Глобальная блокировка операций занята другой изменяющей командой.", "field": "command", "store": "operation_lock"}
+        ]
+      }
+    },
+    {
+      "command": "base_restore_from_file", "group": "B-bases", "effect": "write", "domains": ["backup", "operations"], "domain_version": 1,
+      "descr": "Restore one database from a user file delivered by a transfer session",
+      "description": "Восстановить базу из файла пользователя, доставленного transfer-сессией (transfer_upload_begin → PUT чанков → transfer_upload_complete).",
+      "work_functions": ["manage_backups", "run_checks_and_commands"], "work_function_version": 1,
+      "required": ["transfer_id", "db_name"],
+      "parameters": {
+        "transfer_id": {"allowed_types": ["string"], "allowed_values": {"format": "uuid4", "session_must_be_completed": true}, "presence": "required"},
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "required"},
+        "drop_existing": {"allowed_types": ["boolean"], "allowed_values": {"default": false}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "base_restore_from_file", "params": {"transfer_id": "6f1c0f5c-2b7e-4c1a-9f0d-5a1b2c3d4e5f", "db_name": "b1", "drop_existing": true}, "description": "Restore base b1 from an uploaded dump"}],
+      "side_effects": "Читает staged-файл transfer-сессии с диска сервера; при drop_existing=true существующая база удаляется и создаётся заново; при отсутствии базы она создаётся; после успешного восстановления файл сессии удаляется; удерживается глобальная блокировка.",
+      "result_contract": {
+        "success": {
+          "description": "Восстановленная база с идентификатором сессии и размером исходного файла.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "db_name": {"type": "string"},
+              "transfer_id": {"type": "string", "format": "uuid4"},
+              "source_size_bytes": {"type": "integer"},
+              "restored_at": {"type": "string", "format": "date-time"},
+              "duration_seconds": {"type": "number"},
+              "dropped_existing": {"type": "boolean"}
+            },
+            "required": ["db_name", "transfer_id", "source_size_bytes", "restored_at", "duration_seconds", "dropped_existing"]
+          }
+        },
+        "errors": [
+          {"code": -32006, "name": "TRANSFER_NOT_READY", "message": "Transfer session is not ready", "condition": "Сессия загрузки неизвестна, не завершена или её файл уже удалён.", "field": "transfer_id", "store": "transfer"},
+          {"code": -32007, "name": "TRANSFER_CHECKSUM_MISMATCH", "message": "Transfer checksum mismatch", "condition": "SHA-256 загруженного файла не совпал с заявленным при transfer_upload_begin.", "field": "transfer_id", "store": "transfer"},
+          {"code": -32022, "name": "DUMP_FORMAT_UNSUPPORTED", "message": "Dump format is not supported", "condition": "Файл не является bzip2-дампом pg_dump, пригодным для восстановления.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32002, "name": "BASE_EXISTS", "message": "Database already exists", "condition": "База с указанным именем уже существует, и операция не разрешает её удаление.", "field": "db_name", "store": "postgresql"},
+          {"code": -32003, "name": "BASE_IN_USE", "message": "Database has active connections", "condition": "У базы есть активные подключения, поэтому DROP DATABASE невозможен.", "field": "db_name", "store": "postgresql"},
+          {"code": -32021, "name": "RESTORE_FAILED", "message": "Restore command failed", "condition": "Восстановление дампа завершилось ненулевым кодом возврата.", "field": "db_name", "store": "pg_restore"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"},
+          {"code": -32012, "name": "OPERATION_IN_PROGRESS", "message": "Another operation is in progress", "condition": "Глобальная блокировка операций занята другой изменяющей командой.", "field": "command", "store": "operation_lock"}
+        ]
+      }
+    },
+    {
+      "command": "archive_record_list", "group": "C-registry", "effect": "read", "domains": ["backup"], "domain_version": 1,
+      "descr": "List the archive copy records of the registry",
+      "description": "Вернуть список записей архивных копий реестра.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": [],
+      "parameters": {
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "optional"},
+        "limit": {"allowed_types": ["integer"], "allowed_values": {"minimum": 1, "maximum": 1000, "default": 100}, "presence": "optional"},
+        "offset": {"allowed_types": ["integer"], "allowed_values": {"minimum": 0, "maximum": 1000000, "default": 0}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "archive_record_list", "params": {"limit": 50}, "description": "List the first fifty archive records"}],
+      "side_effects": "Побочных эффектов нет: чтение файла реестра и каталога бекапов для признака наличия файла.",
+      "result_contract": {
+        "success": {
+          "description": "Список записей архивных копий с признаком наличия файла.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {"type": "array", "items": {"type": "object", "properties": {
+                "record_id": {"type": "string", "format": "uuid4"},
+                "db_name": {"type": "string"},
+                "file_name": {"type": "string"},
+                "file_present": {"type": "boolean"},
+                "size_bytes": {"type": ["integer", "null"]},
+                "sha256": {"type": ["string", "null"]},
+                "note": {"type": ["string", "null"]},
+                "created_at": {"type": "string", "format": "date-time"},
+                "updated_at": {"type": "string", "format": "date-time"}
+              }, "required": ["record_id", "db_name", "file_name", "file_present", "size_bytes", "sha256", "note", "created_at", "updated_at"]}},
+              "total_count": {"type": "integer"},
+              "returned_count": {"type": "integer"},
+              "has_more": {"type": "boolean"}
+            },
+            "required": ["items", "total_count", "returned_count", "has_more"]
+          }
+        },
+        "errors": [
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"}
+        ]
+      }
+    },
+    {
+      "command": "archive_record_get", "group": "C-registry", "effect": "read", "domains": ["backup"], "domain_version": 1,
+      "descr": "Get one archive copy record of the registry by its id",
+      "description": "Вернуть одну запись архивной копии по её идентификатору.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": ["record_id"],
+      "parameters": {
+        "record_id": {"allowed_types": ["string"], "allowed_values": {"format": "uuid4"}, "presence": "required"}
+      },
+      "usage_examples": [{"command": "archive_record_get", "params": {"record_id": "2c9a1d64-7f0b-4a3e-9c55-1d2e3f4a5b6c"}, "description": "Read one archive record by id"}],
+      "side_effects": "Побочных эффектов нет: чтение файла реестра.",
+      "result_contract": {
+        "success": {
+          "description": "Одна запись архивной копии со всеми полями.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "record": {"type": "object", "properties": {
+                "record_id": {"type": "string", "format": "uuid4"},
+                "db_name": {"type": "string"},
+                "file_name": {"type": "string"},
+                "file_present": {"type": "boolean"},
+                "size_bytes": {"type": ["integer", "null"]},
+                "sha256": {"type": ["string", "null"]},
+                "note": {"type": ["string", "null"]},
+                "created_at": {"type": "string", "format": "date-time"},
+                "updated_at": {"type": "string", "format": "date-time"}
+              }, "required": ["record_id", "db_name", "file_name", "file_present", "size_bytes", "sha256", "note", "created_at", "updated_at"]}
+            },
+            "required": ["record"]
+          }
+        },
+        "errors": [
+          {"code": -32014, "name": "RECORD_NOT_FOUND", "message": "Archive record not found", "condition": "Запись архивной копии с указанным идентификатором отсутствует в реестре.", "field": "record_id", "store": "registry"},
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"}
+        ]
+      }
+    },
+    {
+      "command": "archive_record_create", "group": "C-registry", "effect": "write", "domains": ["backup"], "domain_version": 1,
+      "descr": "Create one archive copy record for an existing backup file",
+      "description": "Создать запись архивной копии, ссылающуюся на существующий файл бекапа.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": ["db_name", "file_name"],
+      "parameters": {
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "required"},
+        "file_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9._-]{1,240}\\.bz2$"}, "presence": "required"},
+        "note": {"allowed_types": ["string"], "allowed_values": {"min_length": 0, "max_length": 500}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "archive_record_create", "params": {"db_name": "b1", "file_name": "b1-1-08.00.bz2"}, "description": "Register one existing backup file"}],
+      "side_effects": "Запись добавляется в файл реестра; файл бекапа и база не изменяются; глобальная блокировка операций не берётся.",
+      "result_contract": {
+        "success": {
+          "description": "Созданная запись архивной копии с идентификатором.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "record_id": {"type": "string", "format": "uuid4"},
+              "db_name": {"type": "string"},
+              "file_name": {"type": "string"},
+              "created_at": {"type": "string", "format": "date-time"}
+            },
+            "required": ["record_id", "db_name", "file_name", "created_at"]
+          }
+        },
+        "errors": [
+          {"code": -32001, "name": "BASE_NOT_FOUND", "message": "Database not found", "condition": "База с указанным именем отсутствует в pg_database сервера стека.", "field": "db_name", "store": "postgresql"},
+          {"code": -32004, "name": "BACKUP_FILE_NOT_FOUND", "message": "Backup file not found", "condition": "Файл с указанным именем отсутствует в каталоге бекапов контейнера.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32016, "name": "RECORD_DUPLICATE", "message": "Archive record already exists", "condition": "Запись с тем же file_name уже присутствует в реестре.", "field": "file_name", "store": "registry"},
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"}
+        ]
+      }
+    },
+    {
+      "command": "archive_record_update", "group": "C-registry", "effect": "write", "domains": ["backup"], "domain_version": 1,
+      "descr": "Update the fields of one archive copy record",
+      "description": "Изменить поля существующей записи архивной копии.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": ["record_id"],
+      "parameters": {
+        "record_id": {"allowed_types": ["string"], "allowed_values": {"format": "uuid4"}, "presence": "required"},
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "optional"},
+        "file_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9._-]{1,240}\\.bz2$"}, "presence": "optional"},
+        "note": {"allowed_types": ["string"], "allowed_values": {"min_length": 0, "max_length": 500}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "archive_record_update", "params": {"record_id": "2c9a1d64-7f0b-4a3e-9c55-1d2e3f4a5b6c", "note": "weekly full dump"}, "description": "Change the note of one archive record"}],
+      "side_effects": "Запись изменяется в файле реестра; файл бекапа не переименовывается и не перемещается; глобальная блокировка не берётся.",
+      "result_contract": {
+        "success": {
+          "description": "Изменённая запись с перечнем изменённых полей.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "record_id": {"type": "string", "format": "uuid4"},
+              "updated_at": {"type": "string", "format": "date-time"},
+              "changed_fields": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["record_id", "updated_at", "changed_fields"]
+          }
+        },
+        "errors": [
+          {"code": -32014, "name": "RECORD_NOT_FOUND", "message": "Archive record not found", "condition": "Запись архивной копии с указанным идентификатором отсутствует в реестре.", "field": "record_id", "store": "registry"},
+          {"code": -32001, "name": "BASE_NOT_FOUND", "message": "Database not found", "condition": "База с указанным именем отсутствует в pg_database сервера стека.", "field": "db_name", "store": "postgresql"},
+          {"code": -32004, "name": "BACKUP_FILE_NOT_FOUND", "message": "Backup file not found", "condition": "Файл с указанным именем отсутствует в каталоге бекапов контейнера.", "field": "file_name", "store": "backup_dir"},
+          {"code": -32016, "name": "RECORD_DUPLICATE", "message": "Archive record already exists", "condition": "Запись с тем же file_name уже присутствует в реестре.", "field": "file_name", "store": "registry"},
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"}
+        ]
+      }
+    },
+    {
+      "command": "archive_record_delete", "group": "C-registry", "effect": "delete", "domains": ["backup"], "domain_version": 1,
+      "descr": "Delete one archive copy record without touching its file",
+      "description": "Удалить запись архивной копии из реестра.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": ["record_id"],
+      "parameters": {
+        "record_id": {"allowed_types": ["string"], "allowed_values": {"format": "uuid4"}, "presence": "required"}
+      },
+      "usage_examples": [{"command": "archive_record_delete", "params": {"record_id": "2c9a1d64-7f0b-4a3e-9c55-1d2e3f4a5b6c"}, "description": "Remove one archive record from the registry"}],
+      "side_effects": "Запись удаляется из файла реестра; файл бекапа НЕ удаляется и остаётся в backup_list; глобальная блокировка не берётся.",
+      "result_contract": {
+        "success": {
+          "description": "Удалённая запись с моментом удаления.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "record_id": {"type": "string", "format": "uuid4"},
+              "deleted_at": {"type": "string", "format": "date-time"}
+            },
+            "required": ["record_id", "deleted_at"]
+          }
+        },
+        "errors": [
+          {"code": -32014, "name": "RECORD_NOT_FOUND", "message": "Archive record not found", "condition": "Запись архивной копии с указанным идентификатором отсутствует в реестре.", "field": "record_id", "store": "registry"},
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"}
+        ]
+      }
+    },
+    {
+      "command": "cron_schedule_list", "group": "C-registry", "effect": "read", "domains": ["backup", "operations"], "domain_version": 1,
+      "descr": "List the cron schedule records of the registry",
+      "description": "Вернуть список записей cron-расписаний реестра.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": [],
+      "parameters": {
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "optional"},
+        "enabled": {"allowed_types": ["boolean"], "allowed_values": {"default": true}, "presence": "optional"},
+        "limit": {"allowed_types": ["integer"], "allowed_values": {"minimum": 1, "maximum": 1000, "default": 100}, "presence": "optional"},
+        "offset": {"allowed_types": ["integer"], "allowed_values": {"minimum": 0, "maximum": 1000000, "default": 0}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "cron_schedule_list", "params": {"enabled": true}, "description": "List the enabled schedules only"}],
+      "side_effects": "Побочных эффектов нет: чтение файла реестра.",
+      "result_contract": {
+        "success": {
+          "description": "Список записей расписаний с признаком включённости.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {"type": "array", "items": {"type": "object", "properties": {
+                "schedule_id": {"type": "string", "format": "uuid4"},
+                "db_name": {"type": ["string", "null"]},
+                "cron_expression": {"type": "string"},
+                "enabled": {"type": "boolean"},
+                "note": {"type": ["string", "null"]},
+                "created_at": {"type": "string", "format": "date-time"},
+                "updated_at": {"type": "string", "format": "date-time"}
+              }, "required": ["schedule_id", "db_name", "cron_expression", "enabled", "note", "created_at", "updated_at"]}},
+              "total_count": {"type": "integer"},
+              "returned_count": {"type": "integer"},
+              "has_more": {"type": "boolean"}
+            },
+            "required": ["items", "total_count", "returned_count", "has_more"]
+          }
+        },
+        "errors": [
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"}
+        ]
+      }
+    },
+    {
+      "command": "cron_schedule_get", "group": "C-registry", "effect": "read", "domains": ["backup", "operations"], "domain_version": 1,
+      "descr": "Get one cron schedule record of the registry by its id",
+      "description": "Вернуть одну запись cron-расписания по её идентификатору.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": ["schedule_id"],
+      "parameters": {
+        "schedule_id": {"allowed_types": ["string"], "allowed_values": {"format": "uuid4"}, "presence": "required"}
+      },
+      "usage_examples": [{"command": "cron_schedule_get", "params": {"schedule_id": "8d3f5b21-0c6a-4e7b-9f18-2a3b4c5d6e7f"}, "description": "Read one schedule record by id"}],
+      "side_effects": "Побочных эффектов нет: чтение файла реестра.",
+      "result_contract": {
+        "success": {
+          "description": "Одна запись расписания со всеми полями.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "schedule": {"type": "object", "properties": {
+                "schedule_id": {"type": "string", "format": "uuid4"},
+                "db_name": {"type": ["string", "null"]},
+                "cron_expression": {"type": "string"},
+                "enabled": {"type": "boolean"},
+                "note": {"type": ["string", "null"]},
+                "created_at": {"type": "string", "format": "date-time"},
+                "updated_at": {"type": "string", "format": "date-time"}
+              }, "required": ["schedule_id", "db_name", "cron_expression", "enabled", "note", "created_at", "updated_at"]}
+            },
+            "required": ["schedule"]
+          }
+        },
+        "errors": [
+          {"code": -32015, "name": "SCHEDULE_NOT_FOUND", "message": "Cron schedule not found", "condition": "Запись cron-расписания с указанным идентификатором отсутствует в реестре.", "field": "schedule_id", "store": "registry"},
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"}
+        ]
+      }
+    },
+    {
+      "command": "cron_schedule_create", "group": "C-registry", "effect": "write", "domains": ["backup", "operations"], "domain_version": 1,
+      "descr": "Create one cron schedule record of the registry",
+      "description": "Создать запись cron-расписания резервного копирования.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": ["cron_expression"],
+      "parameters": {
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "optional"},
+        "cron_expression": {"allowed_types": ["string"], "allowed_values": {"fields": 5, "field_separator": " ", "min_length": 1, "max_length": 100}, "presence": "required"},
+        "enabled": {"allowed_types": ["boolean"], "allowed_values": {"default": true}, "presence": "optional"},
+        "note": {"allowed_types": ["string"], "allowed_values": {"min_length": 0, "max_length": 500}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "cron_schedule_create", "params": {"db_name": "b1", "cron_expression": "0 8-20/2 * * *"}, "description": "Schedule dumps of base b1 every two hours"}],
+      "side_effects": "Запись добавляется в файл реестра; её подхватывает внутренний поток планировщика самого сервера и она исполняется по расписанию (хостовый cron не используется и не изменяется); глобальная блокировка операций не берётся.",
+      "result_contract": {
+        "success": {
+          "description": "Созданная запись расписания с идентификатором.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "schedule_id": {"type": "string", "format": "uuid4"},
+              "db_name": {"type": ["string", "null"]},
+              "cron_expression": {"type": "string"},
+              "enabled": {"type": "boolean"},
+              "created_at": {"type": "string", "format": "date-time"}
+            },
+            "required": ["schedule_id", "db_name", "cron_expression", "enabled", "created_at"]
+          }
+        },
+        "errors": [
+          {"code": -32001, "name": "BASE_NOT_FOUND", "message": "Database not found", "condition": "База с указанным именем отсутствует в pg_database сервера стека.", "field": "db_name", "store": "postgresql"},
+          {"code": -32017, "name": "SCHEDULE_DUPLICATE", "message": "Cron schedule already exists", "condition": "Расписание с той же парой db_name и cron_expression уже присутствует в реестре.", "field": "cron_expression", "store": "registry"},
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"}
+        ]
+      }
+    },
+    {
+      "command": "cron_schedule_update", "group": "C-registry", "effect": "write", "domains": ["backup", "operations"], "domain_version": 1,
+      "descr": "Update the fields of one cron schedule record",
+      "description": "Изменить поля существующей записи cron-расписания.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": ["schedule_id"],
+      "parameters": {
+        "schedule_id": {"allowed_types": ["string"], "allowed_values": {"format": "uuid4"}, "presence": "required"},
+        "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "optional"},
+        "cron_expression": {"allowed_types": ["string"], "allowed_values": {"fields": 5, "field_separator": " ", "min_length": 1, "max_length": 100}, "presence": "optional"},
+        "enabled": {"allowed_types": ["boolean"], "allowed_values": {"default": true}, "presence": "optional"},
+        "note": {"allowed_types": ["string"], "allowed_values": {"min_length": 0, "max_length": 500}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "cron_schedule_update", "params": {"schedule_id": "8d3f5b21-0c6a-4e7b-9f18-2a3b4c5d6e7f", "enabled": false}, "description": "Disable one schedule record"}],
+      "side_effects": "Запись изменяется в файле реестра; изменение подхватывает внутренний поток планировщика самого сервера при следующем цикле чтения реестра (хостовый cron не используется и не изменяется); глобальная блокировка операций не берётся.",
+      "result_contract": {
+        "success": {
+          "description": "Изменённая запись расписания с перечнем изменённых полей.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "schedule_id": {"type": "string", "format": "uuid4"},
+              "updated_at": {"type": "string", "format": "date-time"},
+              "changed_fields": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["schedule_id", "updated_at", "changed_fields"]
+          }
+        },
+        "errors": [
+          {"code": -32015, "name": "SCHEDULE_NOT_FOUND", "message": "Cron schedule not found", "condition": "Запись cron-расписания с указанным идентификатором отсутствует в реестре.", "field": "schedule_id", "store": "registry"},
+          {"code": -32001, "name": "BASE_NOT_FOUND", "message": "Database not found", "condition": "База с указанным именем отсутствует в pg_database сервера стека.", "field": "db_name", "store": "postgresql"},
+          {"code": -32017, "name": "SCHEDULE_DUPLICATE", "message": "Cron schedule already exists", "condition": "Расписание с той же парой db_name и cron_expression уже присутствует в реестре.", "field": "cron_expression", "store": "registry"},
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"}
+        ]
+      }
+    },
+    {
+      "command": "cron_schedule_delete", "group": "C-registry", "effect": "delete", "domains": ["backup", "operations"], "domain_version": 1,
+      "descr": "Delete one cron schedule record of the registry",
+      "description": "Удалить запись cron-расписания из реестра.",
+      "work_functions": ["manage_backups"], "work_function_version": 1,
+      "required": ["schedule_id"],
+      "parameters": {
+        "schedule_id": {"allowed_types": ["string"], "allowed_values": {"format": "uuid4"}, "presence": "required"}
+      },
+      "usage_examples": [{"command": "cron_schedule_delete", "params": {"schedule_id": "8d3f5b21-0c6a-4e7b-9f18-2a3b4c5d6e7f"}, "description": "Remove one schedule record from the registry"}],
+      "side_effects": "Запись удаляется из файла реестра; внутренний поток планировщика самого сервера её больше не исполняет (хостовый cron не используется и не изменяется); глобальная блокировка операций не берётся.",
+      "result_contract": {
+        "success": {
+          "description": "Удалённая запись расписания с моментом удаления.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "schedule_id": {"type": "string", "format": "uuid4"},
+              "deleted_at": {"type": "string", "format": "date-time"}
+            },
+            "required": ["schedule_id", "deleted_at"]
+          }
+        },
+        "errors": [
+          {"code": -32015, "name": "SCHEDULE_NOT_FOUND", "message": "Cron schedule not found", "condition": "Запись cron-расписания с указанным идентификатором отсутствует в реестре.", "field": "schedule_id", "store": "registry"},
+          {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"}
+        ]
+      }
+    },
+    {
+      "command": "service_start", "group": "D-control", "effect": "execute", "domains": ["operations"], "domain_version": 1,
+      "descr": "Start one stack service: PostgreSQL or a 1C server instance",
+      "description": "Запустить службу стека: PostgreSQL или сервер 1С.",
+      "work_functions": ["operate_service"], "work_function_version": 1,
+      "required": ["target"],
+      "parameters": {
+        "target": {"allowed_types": ["string"], "allowed_values": {"enum": ["postgresql", "onec"]}, "presence": "required"},
+        "onec_instance": {"allowed_types": ["string"], "allowed_values": {"enum": ["8.3.19", "8.3.27"]}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "service_start", "params": {"target": "postgresql"}, "description": "Start PostgreSQL of the stack"}],
+      "side_effects": "Запуск pg_ctl start (target=postgresql) или ragent (target=onec) внутри контейнера; удерживается глобальная блокировка операций.",
+      "result_contract": {
+        "success": {
+          "description": "Запущенная служба с моментом запуска.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "target": {"type": "string"},
+              "onec_instance": {"type": ["string", "null"]},
+              "action": {"type": "string", "const": "start"},
+              "started_at": {"type": "string", "format": "date-time"}
+            },
+            "required": ["target", "onec_instance", "action", "started_at"]
+          }
+        },
+        "errors": [
+          {"code": -32010, "name": "SERVICE_ALREADY_RUNNING", "message": "Service is already running", "condition": "Служба уже запущена, повторный запуск не выполняется.", "field": "target", "store": "service"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"},
+          {"code": -32009, "name": "ONEC_UNAVAILABLE", "message": "1C server is unavailable", "condition": "Экземпляр ragent не отвечает или не найден в стеке.", "field": "onec_instance", "store": "onec"},
+          {"code": -32012, "name": "OPERATION_IN_PROGRESS", "message": "Another operation is in progress", "condition": "Глобальная блокировка операций занята другой изменяющей командой.", "field": "command", "store": "operation_lock"}
+        ]
+      }
+    },
+    {
+      "command": "service_stop", "group": "D-control", "effect": "execute", "domains": ["operations"], "domain_version": 1,
+      "descr": "Stop one stack service: PostgreSQL or a 1C server instance",
+      "description": "Остановить службу стека: PostgreSQL или сервер 1С.",
+      "work_functions": ["operate_service"], "work_function_version": 1,
+      "required": ["target"],
+      "parameters": {
+        "target": {"allowed_types": ["string"], "allowed_values": {"enum": ["postgresql", "onec"]}, "presence": "required"},
+        "onec_instance": {"allowed_types": ["string"], "allowed_values": {"enum": ["8.3.19", "8.3.27"]}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "service_stop", "params": {"target": "onec", "onec_instance": "8.3.27"}, "description": "Stop the 1C 8.3.27 instance"}],
+      "side_effects": "Остановка pg_ctl stop -m fast (target=postgresql) или группы процессов ragent (target=onec); удерживается глобальная блокировка операций.",
+      "result_contract": {
+        "success": {
+          "description": "Остановленная служба с моментом остановки.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "target": {"type": "string"},
+              "onec_instance": {"type": ["string", "null"]},
+              "action": {"type": "string", "const": "stop"},
+              "stopped_at": {"type": "string", "format": "date-time"}
+            },
+            "required": ["target", "onec_instance", "action", "stopped_at"]
+          }
+        },
+        "errors": [
+          {"code": -32011, "name": "SERVICE_NOT_RUNNING", "message": "Service is not running", "condition": "Служба не запущена, остановка или перезапуск не выполняются.", "field": "target", "store": "service"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"},
+          {"code": -32009, "name": "ONEC_UNAVAILABLE", "message": "1C server is unavailable", "condition": "Экземпляр ragent не отвечает или не найден в стеке.", "field": "onec_instance", "store": "onec"},
+          {"code": -32012, "name": "OPERATION_IN_PROGRESS", "message": "Another operation is in progress", "condition": "Глобальная блокировка операций занята другой изменяющей командой.", "field": "command", "store": "operation_lock"}
+        ]
+      }
+    },
+    {
+      "command": "service_restart", "group": "D-control", "effect": "execute", "domains": ["operations"], "domain_version": 1,
+      "descr": "Restart one stack service: PostgreSQL or a 1C server instance",
+      "description": "Перезапустить службу стека: PostgreSQL или сервер 1С.",
+      "work_functions": ["operate_service"], "work_function_version": 1,
+      "required": ["target"],
+      "parameters": {
+        "target": {"allowed_types": ["string"], "allowed_values": {"enum": ["postgresql", "onec"]}, "presence": "required"},
+        "onec_instance": {"allowed_types": ["string"], "allowed_values": {"enum": ["8.3.19", "8.3.27"]}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "service_restart", "params": {"target": "postgresql"}, "description": "Restart PostgreSQL of the stack"}],
+      "side_effects": "Остановка и повторный запуск службы внутри контейнера; удерживается глобальная блокировка операций.",
+      "result_contract": {
+        "success": {
+          "description": "Перезапущенная служба с моментом перезапуска.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "target": {"type": "string"},
+              "onec_instance": {"type": ["string", "null"]},
+              "action": {"type": "string", "const": "restart"},
+              "restarted_at": {"type": "string", "format": "date-time"}
+            },
+            "required": ["target", "onec_instance", "action", "restarted_at"]
+          }
+        },
+        "errors": [
+          {"code": -32011, "name": "SERVICE_NOT_RUNNING", "message": "Service is not running", "condition": "Служба не запущена, остановка или перезапуск не выполняются.", "field": "target", "store": "service"},
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"},
+          {"code": -32009, "name": "ONEC_UNAVAILABLE", "message": "1C server is unavailable", "condition": "Экземпляр ragent не отвечает или не найден в стеке.", "field": "onec_instance", "store": "onec"},
+          {"code": -32012, "name": "OPERATION_IN_PROGRESS", "message": "Another operation is in progress", "condition": "Глобальная блокировка операций занята другой изменяющей командой.", "field": "command", "store": "operation_lock"}
+        ]
+      }
+    },
+    {
+      "command": "service_status", "group": "D-control", "effect": "read", "domains": ["operations"], "domain_version": 1,
+      "descr": "Read the state of one stack service: PostgreSQL or 1C",
+      "description": "Вернуть состояние службы стека: PostgreSQL или сервер 1С.",
+      "work_functions": ["observe_service"], "work_function_version": 1,
+      "required": ["target"],
+      "parameters": {
+        "target": {"allowed_types": ["string"], "allowed_values": {"enum": ["postgresql", "onec"]}, "presence": "required"},
+        "onec_instance": {"allowed_types": ["string"], "allowed_values": {"enum": ["8.3.19", "8.3.27"]}, "presence": "optional"}
+      },
+      "usage_examples": [{"command": "service_status", "params": {"target": "postgresql"}, "description": "Read the PostgreSQL state of the stack"}],
+      "side_effects": "Побочных эффектов нет: опрос pg_ctl status или процесса ragent; блокировка операций не берётся.",
+      "result_contract": {
+        "success": {
+          "description": "Состояние службы; остановленная служба — успешный результат с running false.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "target": {"type": "string"},
+              "onec_instance": {"type": ["string", "null"]},
+              "running": {"type": "boolean"},
+              "pid": {"type": ["integer", "null"]},
+              "started_at": {"type": ["string", "null"], "format": "date-time"},
+              "version": {"type": ["string", "null"]},
+              "details": {"type": "object"}
+            },
+            "required": ["target", "onec_instance", "running", "pid", "started_at", "version", "details"]
+          }
+        },
+        "errors": [
+          {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершился ошибкой соединения.", "field": "target", "store": "postgresql"},
+          {"code": -32009, "name": "ONEC_UNAVAILABLE", "message": "1C server is unavailable", "condition": "Экземпляр ragent не отвечает или не найден в стеке.", "field": "onec_instance", "store": "onec"}
+        ]
+      }
+    }
+  ],
+  "parameter_relations": [
+    {"id": "R1", "commands": ["service_start", "service_stop", "service_restart", "service_status"], "relation": "onec_instance несовместим с target=\"postgresql\"", "kind": "incompatibility", "consequence": {"error_code": -32602, "violation": "value", "field": "onec_instance", "command_body_runs": false}},
+    {"id": "R2", "commands": ["service_start", "service_stop", "service_restart", "service_status"], "relation": "при target=\"onec\" и отсутствии onec_instance действие применяется ко всем экземплярам ragent стека (8.3.19 и 8.3.27)", "kind": "default", "consequence": {"violation": null, "command_body_runs": true}},
+    {"id": "R3", "commands": ["archive_record_update"], "relation": "хотя бы одно из db_name, file_name, note должно быть передано", "kind": "at_least_one", "consequence": {"error_code": -32602, "violation": "missing", "command_body_runs": false}},
+    {"id": "R4", "commands": ["cron_schedule_update"], "relation": "хотя бы одно из db_name, cron_expression, enabled, note должно быть передано", "kind": "at_least_one", "consequence": {"error_code": -32602, "violation": "missing", "command_body_runs": false}},
+    {"id": "R5", "commands": ["base_restore_from_backup", "base_restore_from_file"], "relation": "при существующей базе обязателен drop_existing=true", "kind": "conditional_required", "consequence": {"error_code": -32002, "error_name": "BASE_EXISTS", "state_changes": false}},
+    {"id": "R6", "commands": ["base_restore_from_backup", "base_restore_from_file"], "relation": "при отсутствующей базе она создаётся независимо от drop_existing", "kind": "conditional_behaviour", "consequence": {"violation": null, "command_body_runs": true}},
+    {"id": "R7", "commands": ["backup_create"], "relation": "file_name необязателен; при отсутствии имя генерируется как <db_name>-<YYYYMMDD>-<HHMMSS>.bz2", "kind": "default", "consequence": {"violation": null, "command_body_runs": true}},
+    {"id": "R8", "commands": ["backup_create"], "relation": "заданный file_name не должен существовать", "kind": "incompatibility_with_state", "consequence": {"error_code": -32005, "error_name": "BACKUP_FILE_EXISTS", "file_overwritten": false}},
+    {"id": "R9", "commands": ["archive_record_create"], "relation": "db_name и file_name обязательны совместно", "kind": "joint_required", "consequence": {"error_code": -32602, "violation": "missing", "command_body_runs": false}},
+    {"id": "R10", "commands": ["cron_schedule_create"], "relation": "cron_expression обязателен; db_name необязателен (отсутствие = все базы)", "kind": "joint_required_and_default", "consequence": {"error_code": -32602, "violation": "missing", "command_body_runs": false}},
+    {"id": "R11", "commands": ["backup_list", "base_list", "archive_record_list", "cron_schedule_list"], "relation": "limit ≥ 1, offset ≥ 0; offset за пределами списка даёт пустой результат", "kind": "bounds_and_default", "consequence": {"error_code": -32602, "violation": "value", "empty_result_is_success": true}},
+    {"id": "R12", "commands": ["base_create"], "relation": "owner необязателен, по умолчанию \"postgres\"", "kind": "default", "consequence": {"violation": null, "command_body_runs": true}},
+    {"id": "R13", "commands": ["*"], "relation": "неизвестный параметр отвергается до выполнения", "kind": "incompatibility", "consequence": {"error_code": -32602, "violation": "unknown", "command_body_runs": false}}
+  ],
+  "command_relations": [
+    {"id": "X1", "relation": "backup_create.db_name должен существовать среди баз (источник имён — base_list)", "kind": "dependency", "consequence": {"error_code": -32001, "error_name": "BASE_NOT_FOUND"}},
+    {"id": "X2", "relation": "base_restore_from_backup.file_name берётся из backup_list и должен существовать в каталоге бекапов", "kind": "dependency", "consequence": {"error_code": -32004, "error_name": "BACKUP_FILE_NOT_FOUND"}},
+    {"id": "X3", "relation": "backup_download_link.file_name берётся из backup_list, тот же каталог бекапов", "kind": "dependency", "consequence": {"error_code": -32004, "error_name": "BACKUP_FILE_NOT_FOUND"}},
+    {"id": "X4", "relation": "archive_record_create/update: file_name должен существовать в каталоге бекапов, db_name — среди баз", "kind": "dependency", "consequence": {"error_codes": [-32004, -32001], "error_names": ["BACKUP_FILE_NOT_FOUND", "BASE_NOT_FOUND"]}},
+    {"id": "X5", "relation": "base_restore_from_file.transfer_id должен ссылаться на завершённую сессию transfer_upload_begin → PUT чанков → transfer_upload_complete; байты файла в параметр не передаются", "kind": "dependency", "consequence": {"error_codes": [-32006, -32007], "error_names": ["TRANSFER_NOT_READY", "TRANSFER_CHECKSUM_MISMATCH"]}},
+    {"id": "X6", "relation": "изменяющие команды не выполняются параллельно (глобальная блокировка); команды чтения блокировку не берут", "kind": "mutual_exclusion", "consequence": {"error_code": -32012, "error_name": "OPERATION_IN_PROGRESS"}},
+    {"id": "X7", "relation": "base_delete.db_name должен существовать и не иметь активных подключений", "kind": "dependency", "consequence": {"error_codes": [-32001, -32003], "error_names": ["BASE_NOT_FOUND", "BASE_IN_USE"]}},
+    {"id": "X8", "relation": "base_create.db_name не должен совпадать с существующей базой; base_create.owner должен быть существующей ролью", "kind": "dependency", "consequence": {"error_codes": [-32002, -32018], "error_names": ["BASE_EXISTS", "ROLE_NOT_FOUND"]}},
+    {"id": "X9", "relation": "cron_schedule_create/update.db_name (если задан) должен существовать среди баз", "kind": "dependency", "consequence": {"error_code": -32001, "error_name": "BASE_NOT_FOUND"}},
+    {"id": "X10", "relation": "archive_record_delete удаляет только запись реестра; файл бекапа остаётся и продолжает выдаваться backup_list", "kind": "independence", "consequence": {"violation": null, "command_body_runs": true}},
+    {"id": "X11", "relation": "вторая команда скачивания у клиента — встроенная команда адаптера transfer_download_begin с source_path = file_path из backup_list, затем чанки GET и сверка SHA-256; ссылку backup_download_link клиент не использует", "kind": "dependency", "consequence": {"error_code": -32006, "error_name": "TRANSFER_NOT_READY"}},
+    {"id": "X12", "relation": "внутренний поток планировщика сервера и изменяющие команды не выполняются параллельно: бекап планировщика берёт ту же глобальную блокировку операций", "kind": "mutual_exclusion", "consequence": {"error_code": -32012, "error_name": "OPERATION_IN_PROGRESS"}}
+  ],
+  "error_catalog": [
+    {"code": -32001, "name": "BASE_NOT_FOUND", "message": "Database not found", "condition": "База с указанным именем отсутствует в pg_database сервера стека.", "field": "db_name", "store": "postgresql"},
+    {"code": -32002, "name": "BASE_EXISTS", "message": "Database already exists", "condition": "База с указанным именем уже существует, и операция не разрешает её удаление.", "field": "db_name", "store": "postgresql"},
+    {"code": -32003, "name": "BASE_IN_USE", "message": "Database has active connections", "condition": "У базы есть активные подключения, поэтому DROP DATABASE невозможен.", "field": "db_name", "store": "postgresql"},
+    {"code": -32004, "name": "BACKUP_FILE_NOT_FOUND", "message": "Backup file not found", "condition": "Файл с указанным именем отсутствует в каталоге бекапов контейнера.", "field": "file_name", "store": "backup_dir"},
+    {"code": -32005, "name": "BACKUP_FILE_EXISTS", "message": "Backup file already exists", "condition": "Файл с указанным именем уже существует, перезапись не выполняется.", "field": "file_name", "store": "backup_dir"},
+    {"code": -32006, "name": "TRANSFER_NOT_READY", "message": "Transfer session is not ready", "condition": "Сессия загрузки неизвестна, не завершена или её файл уже удалён.", "field": "transfer_id", "store": "transfer"},
+    {"code": -32007, "name": "TRANSFER_CHECKSUM_MISMATCH", "message": "Transfer checksum mismatch", "condition": "SHA-256 загруженного файла не совпал с заявленным при transfer_upload_begin.", "field": "transfer_id", "store": "transfer"},
+    {"code": -32008, "name": "POSTGRES_UNAVAILABLE", "message": "PostgreSQL is unavailable", "condition": "Сервер PostgreSQL не отвечает: psql или pg_ctl завершились ошибкой соединения.", "field": "target", "store": "postgresql"},
+    {"code": -32009, "name": "ONEC_UNAVAILABLE", "message": "1C server is unavailable", "condition": "Экземпляр ragent не отвечает или не найден в стеке.", "field": "onec_instance", "store": "onec"},
+    {"code": -32010, "name": "SERVICE_ALREADY_RUNNING", "message": "Service is already running", "condition": "Служба уже запущена, повторный запуск не выполняется.", "field": "target", "store": "service"},
+    {"code": -32011, "name": "SERVICE_NOT_RUNNING", "message": "Service is not running", "condition": "Служба не запущена, остановка или перезапуск не выполняются.", "field": "target", "store": "service"},
+    {"code": -32012, "name": "OPERATION_IN_PROGRESS", "message": "Another operation is in progress", "condition": "Глобальная блокировка операций занята другой изменяющей командой.", "field": "command", "store": "operation_lock"},
+    {"code": -32013, "name": "REGISTRY_UNAVAILABLE", "message": "Registry is unavailable", "condition": "Файл реестра архивных копий и расписаний недоступен или повреждён.", "field": "registry", "store": "registry"},
+    {"code": -32014, "name": "RECORD_NOT_FOUND", "message": "Archive record not found", "condition": "Запись архивной копии с указанным идентификатором отсутствует в реестре.", "field": "record_id", "store": "registry"},
+    {"code": -32015, "name": "SCHEDULE_NOT_FOUND", "message": "Cron schedule not found", "condition": "Запись cron-расписания с указанным идентификатором отсутствует в реестре.", "field": "schedule_id", "store": "registry"},
+    {"code": -32016, "name": "RECORD_DUPLICATE", "message": "Archive record already exists", "condition": "Запись с тем же file_name уже присутствует в реестре.", "field": "file_name", "store": "registry"},
+    {"code": -32017, "name": "SCHEDULE_DUPLICATE", "message": "Cron schedule already exists", "condition": "Расписание с той же парой db_name и cron_expression уже присутствует в реестре.", "field": "cron_expression", "store": "registry"},
+    {"code": -32018, "name": "ROLE_NOT_FOUND", "message": "PostgreSQL role not found", "condition": "Роль-владелец создаваемой базы отсутствует в pg_roles.", "field": "owner", "store": "postgresql"},
+    {"code": -32019, "name": "LINK_STORE_UNAVAILABLE", "message": "Link store is unavailable", "condition": "Хранилище выданных ссылок недоступно, ссылка не создаётся.", "field": "file_name", "store": "link_store"},
+    {"code": -32020, "name": "BACKUP_FAILED", "message": "Backup command failed", "condition": "pg_dump завершился ненулевым кодом возврата, файл бекапа не создан.", "field": "db_name", "store": "pg_dump", "extended_data": true},
+    {"code": -32021, "name": "RESTORE_FAILED", "message": "Restore command failed", "condition": "Восстановление дампа завершилось ненулевым кодом возврата.", "field": "db_name", "store": "pg_restore", "extended_data": true},
+    {"code": -32022, "name": "DUMP_FORMAT_UNSUPPORTED", "message": "Dump format is not supported", "condition": "Файл не является bzip2-дампом pg_dump, пригодным для восстановления.", "field": "file_name", "store": "backup_dir"},
+    {"code": -32023, "name": "STORAGE_UNAVAILABLE", "message": "Backup directory is unavailable", "condition": "Каталог бекапов не смонтирован, недоступен или недоступен для чтения.", "field": "file_name", "store": "backup_dir"}
+  ],
+  "check_inventory": [
+    {"named_check": "contour.matrix_identity", "group": "contour", "subject": "the matrix snapshot against the matrix TODO and the live command surface", "owner_step_todo_id": "d1eb7764-e658-4683-9834-37926f6254a9", "implemented_by": "this step"},
+    {"named_check": "contour.server_metadata", "group": "contour", "subject": "the live help card, the info table of contents and the server description", "owner_step_todo_id": "d1eb7764-e658-4683-9834-37926f6254a9", "implemented_by": "this step"},
+    {"named_check": "contour.client_coverage", "group": "contour", "subject": "the project client covers 21 of the 22 commands and holds no backup_download_link", "owner_step_todo_id": "ee5a46ff-2b53-43ea-83c2-e63e5ddee7ef", "implemented_by": "the client step"},
+    {"named_check": "backups.backup_list", "group": "backups", "subject": "backup_list", "owner_step_todo_id": "edae3d11-6a64-49e1-a724-b6e2e909c0ee", "implemented_by": "the pipeline step"},
+    {"named_check": "backups.backup_create", "group": "backups", "subject": "backup_create", "owner_step_todo_id": "edae3d11-6a64-49e1-a724-b6e2e909c0ee", "implemented_by": "the pipeline step"},
+    {"named_check": "backups.transfer_download", "group": "backups", "subject": "the client transfer download of a backup file (X11)", "owner_step_todo_id": "c52a8dec-b287-4496-9406-c0dcaa348191", "implemented_by": "the pipeline step"},
+    {"named_check": "backups.link_endpoint", "group": "backups", "subject": "the own https endpoint of the backup links (a plain httpx or curl request, D-3)", "owner_step_todo_id": "c52a8dec-b287-4496-9406-c0dcaa348191", "implemented_by": "the pipeline step"},
+    {"named_check": "bases.base_list", "group": "bases", "subject": "base_list", "owner_step_todo_id": "d5c21442-965b-4226-b7a8-52a69065553a", "implemented_by": "the pipeline step"},
+    {"named_check": "bases.base_create", "group": "bases", "subject": "base_create", "owner_step_todo_id": "d5c21442-965b-4226-b7a8-52a69065553a", "implemented_by": "the pipeline step"},
+    {"named_check": "bases.base_delete", "group": "bases", "subject": "base_delete", "owner_step_todo_id": "d5c21442-965b-4226-b7a8-52a69065553a", "implemented_by": "the pipeline step"},
+    {"named_check": "bases.base_restore_from_backup", "group": "bases", "subject": "base_restore_from_backup", "owner_step_todo_id": "d5c21442-965b-4226-b7a8-52a69065553a", "implemented_by": "the pipeline step"},
+    {"named_check": "bases.base_restore_from_file", "group": "bases", "subject": "base_restore_from_file", "owner_step_todo_id": "d5c21442-965b-4226-b7a8-52a69065553a", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.archive_record_list", "group": "registry", "subject": "archive_record_list", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.archive_record_get", "group": "registry", "subject": "archive_record_get", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.archive_record_create", "group": "registry", "subject": "archive_record_create", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.archive_record_update", "group": "registry", "subject": "archive_record_update", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.archive_record_delete", "group": "registry", "subject": "archive_record_delete", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.cron_schedule_list", "group": "registry", "subject": "cron_schedule_list", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.cron_schedule_get", "group": "registry", "subject": "cron_schedule_get", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.cron_schedule_create", "group": "registry", "subject": "cron_schedule_create", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.cron_schedule_update", "group": "registry", "subject": "cron_schedule_update", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.cron_schedule_delete", "group": "registry", "subject": "cron_schedule_delete", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "registry.scheduler_execution", "group": "registry", "subject": "the internal scheduler of the server executes a registry schedule", "owner_step_todo_id": "46ed7935-ac39-4708-b727-ae4da3e498bd", "implemented_by": "the pipeline step"},
+    {"named_check": "services.service_start", "group": "services", "subject": "service_start", "owner_step_todo_id": "5b5b2a40-161f-4097-a756-9fed1f273829", "implemented_by": "the pipeline step"},
+    {"named_check": "services.service_stop", "group": "services", "subject": "service_stop", "owner_step_todo_id": "5b5b2a40-161f-4097-a756-9fed1f273829", "implemented_by": "the pipeline step"},
+    {"named_check": "services.service_restart", "group": "services", "subject": "service_restart", "owner_step_todo_id": "5b5b2a40-161f-4097-a756-9fed1f273829", "implemented_by": "the pipeline step"},
+    {"named_check": "services.service_status", "group": "services", "subject": "service_status", "owner_step_todo_id": "5b5b2a40-161f-4097-a756-9fed1f273829", "implemented_by": "the pipeline step"}
+  ]
+}
