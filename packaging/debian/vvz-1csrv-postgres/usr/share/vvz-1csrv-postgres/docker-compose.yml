@@ -32,12 +32,21 @@ services:
       - ${PGSQL1C_VAR:-/var/pgsql1c}/cache/app:/var/cache/1cv8
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/conf.d:/var/lib/pgpro/std-16/data/conf.d
       - ${PGSQL1C_BACKUP:-${PGSQL1C_VAR:-/var/pgsql1c}/backups}:/var/backups/pgsql
+      # The download directory of the service and the alias of the backup volume
+      # inside it: the symbolic link of a download points into the alias, so the
+      # file the adapter serves stays inside the allowed download directory.
+      - ${PGSQL1C_DOWNLOADS:-/var/pgsql1c/downloads}:/var/pgsql1c/downloads
+      - ${PGSQL1C_BACKUP:-${PGSQL1C_VAR:-/var/pgsql1c}/backups}:/var/pgsql1c/downloads/backups
       - ${PGSQL1C_REGISTRY:-/var/pgsql1c/registry}:/var/pgsql1c/registry
       - ${PGSQL1C_CERTS:-/etc/pgsql1c/certs}:/etc/vvz-1csrv-postgres/certs:ro
       - ${PGSQL1C_ETC:-/etc/pgsql1c}/srv1cv83:/etc/default/srv1cv83:ro
     networks:
       pgsql1c_net:
         ipv4_address: ${PGSQL1C_CONTAINER_IP:-172.31.0.2}
+      smart-assistant:
+        aliases:
+          - 1csrv-postgres-app
+          - 1csrv-postgres-app-1
 
 networks:
   pgsql1c_net:
@@ -45,3 +54,6 @@ networks:
     ipam:
       config:
         - subnet: ${PGSQL1C_DOCKER_SUBNET:-172.31.0.0/16}
+  smart-assistant:
+    external: true
+    name: ${PGSQL1C_PROXY_NETWORK:-smart-assistant}
