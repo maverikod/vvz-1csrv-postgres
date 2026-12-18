@@ -21,8 +21,8 @@ MATRIX_PATH = PIPELINE_ROOT / "matrix.yaml"
 EXPECTED_IDENTITY = {
     "project_id": "cc05ed61-69c1-4293-8ef8-f7e3c24a59d4",
     "matrix_todo_id": "3c71a756-8fbc-4f6c-9885-eb2ab152897d",
-    "matrix_todo_updated_at": "2026-12-17T17:44:48.820081+00:00",
-    "matrix_todo_description_hash": "516be21b198c08253a457b5e0b596868ebad63e110ecf1a5e4ff23c3706e3f07",
+    "matrix_todo_updated_at": "2026-12-18T05:05:00.367994+00:00",
+    "matrix_todo_description_hash": "f709a6d5e2b10b1fb462742fc62f3298cbac2527035878221353089822a81c8f",
 }
 
 EXPECTED_INVENTORY = {

@@ -21,10 +21,23 @@ log() { printf '[prod-deploy] %s\n' "$*"; }
 deb_name="$(basename "$DEB")"
 log "install the production package on $HOST"
 scp -q "$DEB" "$HOST:/tmp/$deb_name"
-ssh -o BatchMode=yes "$HOST" "bash -s" -- "/tmp/$deb_name" <<'REMOTE'
+# The server and the client certificate of the project share their file
+# name; they travel under names of their own.
+scp -q "$CERTS/server/1csrv-postgres-app.crt" "$HOST:/tmp/vvz-server.crt"
+scp -q "$CERTS/server/1csrv-postgres-app.key" "$HOST:/tmp/vvz-server.key"
+scp -q "$CERTS/client/1csrv-postgres-app.crt" "$HOST:/tmp/vvz-client.crt"
+scp -q "$CERTS/client/1csrv-postgres-app.key" "$HOST:/tmp/vvz-client.key"
+scp -q "$CERTS/ca/ca.crt" "$HOST:/tmp/vvz-ca.crt"
+ssh -o BatchMode=yes "$HOST" "bash -s" -- "/tmp/$deb_name" "${PGSQL1C_CERTS:-/etc/pgsql1c/certs}" <<'REMOTE'
 set -e
 DEB="$1"
-install -d -m 0750 /etc/pgsql1c/certs
+CERT_DIR="$2"
+install -d -m 0750 "$CERT_DIR"
+install -m 0644 -o root -g root /tmp/vvz-server.crt "$CERT_DIR/server.crt"
+install -m 0640 -o root -g root /tmp/vvz-server.key "$CERT_DIR/server.key"
+install -m 0644 -o root -g root /tmp/vvz-client.crt "$CERT_DIR/client.crt"
+install -m 0640 -o root -g root /tmp/vvz-client.key "$CERT_DIR/client.key"
+install -m 0644 -o root -g root /tmp/vvz-ca.crt "$CERT_DIR/ca.crt"
 dpkg -i "$DEB"
 REMOTE
 
