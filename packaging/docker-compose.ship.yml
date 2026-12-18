@@ -43,6 +43,10 @@ services:
     networks:
       pgsql1c_net:
         ipv4_address: ${PGSQL1C_CONTAINER_IP:-172.31.0.2}
+      smart-assistant:
+        aliases:
+          - 1csrv-postgres-app
+          - 1csrv-postgres-app-1
 
 networks:
   pgsql1c_net:
@@ -50,3 +54,6 @@ networks:
     ipam:
       config:
         - subnet: ${PGSQL1C_DOCKER_SUBNET:-172.31.0.0/16}
+  smart-assistant:
+    external: true
+    name: ${PGSQL1C_PROXY_NETWORK:-smart-assistant}
