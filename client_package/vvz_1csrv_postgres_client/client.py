@@ -7,19 +7,19 @@ and the accepted parameters of each method are exactly the cells of the grid
 3c71a756-8fbc-4f6c-9885-eb2ab152897d (updated_at
 2026-12-17T17:44:48.820081+00:00):
 
-    backup_list            limit, offset
+    backup_list            db_name, limit, offset
     backup_create          db_name, file_name
     base_list              limit, offset
     base_create            db_name, owner
     base_delete            db_name
     base_restore_from_backup   db_name, file_name, drop_existing
     base_restore_from_file     db_name, transfer_id, drop_existing
-    archive_record_list    limit, offset
+    archive_record_list    db_name, limit, offset
     archive_record_get     record_id
     archive_record_create  db_name, file_name, note
     archive_record_update  db_name, file_name, record_id, note
     archive_record_delete  record_id
-    cron_schedule_list     limit, offset
+    cron_schedule_list     db_name, enabled, limit, offset
     cron_schedule_get      schedule_id
     cron_schedule_create   db_name, cron_expression, enabled, note
     cron_schedule_update   db_name, schedule_id, cron_expression, enabled, note
@@ -71,6 +71,10 @@ from .transfers import (
 )
 
 
+#: How deep an execute_command envelope is descended to its command result.
+_ENVELOPE_DEPTH = 4
+
+
 def _clean(params: Mapping[str, Any]) -> Dict[str, Any]:
     """Return the parameters without the ones that were not given."""
     return {name: value for name, value in params.items() if value is not None}
@@ -79,19 +83,25 @@ def _clean(params: Mapping[str, Any]) -> Dict[str, Any]:
 def _unwrap(envelope: Any) -> Any:
     """Return the command result of an execute_command envelope.
 
-    The queued transport already returns the data object of the command
-    result; the immediate transport returns the whole result object, whose
-    data object is unwrapped here. A failed command keeps its complete
-    result object, so the caller sees the domain error code and data.
+    The immediate transport returns the command result itself, while the
+    queued transport wraps it in its job object, so the envelope is descended
+    until the mapping that carries "success" is found. A successful command
+    returns its data object; a failed command keeps its complete result
+    object, so the caller sees the domain error code and data.
     """
-    if not isinstance(envelope, Mapping):
-        return envelope
-    inner = envelope.get("result", envelope)
-    if isinstance(inner, Mapping) and "success" in inner:
-        if inner.get("success") is True and "data" in inner:
-            return inner["data"]
-        return inner
-    return inner
+    node = envelope
+    for _ in range(_ENVELOPE_DEPTH):
+        if not isinstance(node, Mapping):
+            return node
+        if "success" in node:
+            if node.get("success") is True and "data" in node:
+                return node["data"]
+            return node
+        inner = node.get("result")
+        if not isinstance(inner, Mapping):
+            return node
+        node = inner
+    return node
 
 
 class PostgresClient:
@@ -236,16 +246,18 @@ class PostgresClient:
     async def backup_list(
         self,
         *,
+        db_name: Optional[str] = None,
         limit: int = 100,
         offset: int = 0,
     ) -> Any:
         """List the backup files of the container backup directory.
 
-        Grid row backup_list: limit optional (default 100), offset optional (default 0).
+        Grid row backup_list: db_name optional, limit optional (default 100,
+        1..1000), offset optional (default 0, 0..1000000).
         """
         return await self._contour_call(
             "backup_list",
-            _clean({"limit": limit, "offset": offset}),
+            _clean({"db_name": db_name, "limit": limit, "offset": offset}),
         )
 
     @_contour_method(
@@ -378,17 +390,18 @@ class PostgresClient:
     async def archive_record_list(
         self,
         *,
+        db_name: Optional[str] = None,
         limit: int = 100,
         offset: int = 0,
     ) -> Any:
         """List the archive records of the registry.
 
-        Grid row archive_record_list: limit optional (default 100), offset optional
-        (default 0).
+        Grid row archive_record_list: db_name optional, limit optional (default
+        100, 1..1000), offset optional (default 0, 0..1000000).
         """
         return await self._contour_call(
             "archive_record_list",
-            _clean({"limit": limit, "offset": offset}),
+            _clean({"db_name": db_name, "limit": limit, "offset": offset}),
         )
 
     @_contour_method(
@@ -485,17 +498,26 @@ class PostgresClient:
     async def cron_schedule_list(
         self,
         *,
+        db_name: Optional[str] = None,
+        enabled: Optional[bool] = None,
         limit: int = 100,
         offset: int = 0,
     ) -> Any:
         """List the cron schedules of the registry.
 
-        Grid row cron_schedule_list: limit optional (default 100), offset optional
-        (default 0).
+        Grid row cron_schedule_list: db_name optional, enabled optional, limit
+        optional (default 100, 1..1000), offset optional (default 0, 0..1000000).
         """
         return await self._contour_call(
             "cron_schedule_list",
-            _clean({"limit": limit, "offset": offset}),
+            _clean(
+                {
+                    "db_name": db_name,
+                    "enabled": enabled,
+                    "limit": limit,
+                    "offset": offset,
+                }
+            ),
         )
 
     @_contour_method(

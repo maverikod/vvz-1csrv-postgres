@@ -39,10 +39,23 @@ class TransferBeginError(RuntimeError):
 
 
 def command_result(envelope: Any) -> Any:
-    """Return the command result of an execute_command envelope."""
-    if isinstance(envelope, Mapping) and "result" in envelope:
-        return envelope["result"]
-    return envelope
+    """Return the command result of an execute_command envelope.
+
+    The immediate transport returns the command result itself, while the
+    queued transport wraps it in its job object; the envelope is descended
+    until the mapping that carries "success" is found.
+    """
+    node = envelope
+    for _ in range(4):
+        if not isinstance(node, Mapping):
+            return node
+        if "success" in node:
+            return node
+        inner = node.get("result")
+        if not isinstance(inner, Mapping):
+            return node
+        node = inner
+    return node
 
 
 def require_success_data(result: Any, command: str) -> Dict[str, Any]:

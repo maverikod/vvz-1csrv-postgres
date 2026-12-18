@@ -41,19 +41,19 @@ PARAMETER_COLUMNS: Tuple[str, ...] = (
 #: the command issues a download link of the server itself and is not part of
 #: the client contour.
 COMMAND_PARAMETER_GRID: Dict[str, Tuple[str, ...]] = {
-    "backup_list": ("limit", "offset"),
+    "backup_list": ("db_name", "limit", "offset"),
     "backup_create": ("db_name", "file_name"),
     "base_list": ("limit", "offset"),
     "base_create": ("db_name", "owner"),
     "base_delete": ("db_name",),
     "base_restore_from_backup": ("db_name", "file_name", "drop_existing"),
     "base_restore_from_file": ("db_name", "transfer_id", "drop_existing"),
-    "archive_record_list": ("limit", "offset"),
+    "archive_record_list": ("db_name", "limit", "offset"),
     "archive_record_get": ("record_id",),
     "archive_record_create": ("db_name", "file_name", "note"),
     "archive_record_update": ("db_name", "file_name", "record_id", "note"),
     "archive_record_delete": ("record_id",),
-    "cron_schedule_list": ("limit", "offset"),
+    "cron_schedule_list": ("db_name", "enabled", "limit", "offset"),
     "cron_schedule_get": ("schedule_id",),
     "cron_schedule_create": ("db_name", "cron_expression", "enabled", "note"),
     "cron_schedule_update": (
