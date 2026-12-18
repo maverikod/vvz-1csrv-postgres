@@ -135,3 +135,46 @@ def render_runtime_config(
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return target
+
+
+def publish_transfer_section(runtime_config_path: Path) -> Optional[Dict[str, Any]]:
+    """Publish the rendered ``transfer`` section to the process-wide configuration.
+
+    The adapter reads ``transfer.allowed_directories`` from its process-wide
+    configuration (``mcp_proxy_adapter.config.get_config()``) and not from the
+    file handed to ``create_and_run_server``; without this step the rendered
+    section stays invisible to the transfer facility and every source path is
+    denied.
+
+    Returns the published section, or ``None`` when the runtime configuration
+    carries no ``transfer`` section.
+    """
+    try:
+        raw = Path(runtime_config_path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ConfigError(f"cannot read the runtime adapter configuration: {exc}") from exc
+    try:
+        config = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ConfigError(
+            f"invalid runtime adapter configuration {runtime_config_path}: {exc}"
+        ) from exc
+    if not isinstance(config, dict):
+        raise ConfigError("the runtime adapter configuration must be a JSON object")
+    section = config.get("transfer")
+    if section is None:
+        return None
+    if not isinstance(section, dict):
+        raise ConfigError("the transfer section must be a JSON object")
+    allowed = section.get("allowed_directories")
+    if allowed is not None and (
+        not isinstance(allowed, list)
+        or not all(isinstance(item, str) and item.strip() for item in allowed)
+    ):
+        raise ConfigError(
+            "transfer.allowed_directories must be an array of non-empty strings"
+        )
+    from mcp_proxy_adapter.config import get_config
+
+    get_config().set("transfer", section)
+    return section
