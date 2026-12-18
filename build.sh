@@ -90,6 +90,18 @@ set +a
 [[ -n "${DOCKERHUB_USERNAME:-}" ]] || { echo "DOCKERHUB_USERNAME is missing in $DOCKERHUB_FILE" >&2; exit 1; }
 [[ -n "${DOCKERHUB_TOKEN:-}" ]] || { echo "DOCKERHUB_TOKEN is missing in $DOCKERHUB_FILE" >&2; exit 1; }
 
+# The Docker Hub repository is private: the registry preflight below and the
+# pull of the base image need an authenticated client, so the login comes
+# first. The temporary DOCKER_CONFIG stays in force until the push and is
+# removed by the trap.
+tmp_config="$(mktemp -d)"
+dist_dir="$(mktemp -d)"
+work_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_config" "$dist_dir" "$work_dir"' EXIT
+export DOCKER_CONFIG="$tmp_config"
+printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+unset DOCKERHUB_TOKEN
+
 # Registry preflight: neither registry takes a version twice, so the pass stops
 # before anything is built when the image tag or the client version exists.
 if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
@@ -125,13 +137,6 @@ PY
 # 1. Image: build, push, and read the digest that was published.
 docker build --pull=false -f "$ROOT/Dockerfile.8.3.27" -t "$IMAGE" "$ROOT"
 
-tmp_config="$(mktemp -d)"
-dist_dir="$(mktemp -d)"
-work_dir="$(mktemp -d)"
-trap 'rm -rf "$tmp_config" "$dist_dir" "$work_dir"' EXIT
-export DOCKER_CONFIG="$tmp_config"
-printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
-unset DOCKERHUB_TOKEN
 docker push "$IMAGE"
 
 repo_digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")"
@@ -146,7 +151,7 @@ docker run --rm --entrypoint /bin/sh "$IMAGE@$DIGEST" -ec '
   test "$(stat -c "%u:%g:%a" /opt/1cv8/conf/nethasp.ini)" = 0:0:644
   su -s /bin/sh usr1cv8 -c "test -r /opt/1cv8/conf/nethasp.ini"
   grep -Fx "NH_SERVER_ADDR = 172.31.0.1;" /opt/1cv8/conf/nethasp.ini >/dev/null
-  /opt/vvz-1csrv-postgres/venv/bin/python -c "import vvz_1csrv_postgres_server, mcp_proxy_adapter"
+  /opt/vvz-1csrv-postgres/venv/bin/python -c "import vvz_1csrv_postgres_server.main, mcp_proxy_adapter"
 '
 "$ROOT/packaging/tests/test-nethasp-upgrade.sh"
 
