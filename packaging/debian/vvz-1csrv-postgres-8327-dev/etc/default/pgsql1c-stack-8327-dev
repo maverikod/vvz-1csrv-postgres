@@ -10,7 +10,9 @@ PGSQL1C_BACKUP=/var/pgsql1c/backups-dev
 PGSQL1C_REGISTRY=/var/pgsql1c/registry-dev
 PGSQL1C_CERTS=/etc/pgsql1c/certs-dev
 
-# The published port of the own HTTPS endpoint of the backup links: production 8010 + 20000.
+# The published port of the own HTTPS endpoint of the backup links: the
+# production port of the surface is 8030 and the DEV port stays 28010 (the
+# fleet rule of the production port plus 20000 would give 28030).
 PGSQL1C_LINKS_PORT=28010
 # The adapter port inside the container; the MCP Proxy reaches it by the network alias.
 VVZ_ADAPTER_PORT=8011

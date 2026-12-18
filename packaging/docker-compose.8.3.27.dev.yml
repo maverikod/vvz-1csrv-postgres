@@ -2,7 +2,7 @@
 #
 # The DEV line follows the fleet convention: every DEV name carries the -dev
 # suffix and every DEV port is the production port plus 20000, published 1:1
-# (the production line keeps "8010:8010" in its own compose variants).
+# (the production line keeps "8030:8010" in its own compose variants).
 #
 # The container joins the shared MCP Proxy network, so the proxy reaches the
 # adapter through the alias 1csrv-postgres-app, which the server certificate
