@@ -55,7 +55,19 @@ _INFO_BLOCKS: List[Dict[str, str]] = [
             "A download link is served by the own HTTPS endpoint of the service at "
             "/backup-links/{link_id}/{file_name}; the link identifier is a uuid4 and the "
             "link expires after the configured TTL. An unknown identifier answers 404 and "
-            "an expired link answers 410."
+            "an expired link answers 410.\n\n"
+            "The file for the download is prepared in a separate download directory of the "
+            "service; the backup directory is not used for it.\n"
+            "For every download the service creates a directory named after the link "
+            "identifier, a uuid4.\n"
+            "That directory holds a symbolic link to the backup file itself - the priority "
+            "variant: the server serves the file through the link as a static file of an "
+            "ordinary HTTP server, and the URL carries the identifier.\n"
+            "A copy of the file for the download is created only when a symbolic link "
+            "cannot be created.\n"
+            "When the link expires the download directory is removed entirely and the link "
+            "answers 410.\n"
+            "The original backup file is not moved, not renamed and not deleted."
         ),
     },
     {

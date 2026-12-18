@@ -28,6 +28,7 @@ services:
       VVZ_LINKS_PORT: "${PGSQL1C_LINKS_PORT:-28010}"
       VVZ_BACKUP_DIR: /var/backups/pgsql
       VVZ_REGISTRY_DIR: /var/pgsql1c/registry
+      VVZ_DOWNLOAD_DIR: /var/pgsql1c/downloads
       PGSQL1C_BACKUP_LINK_TTL_SECONDS: "${PGSQL1C_BACKUP_LINK_TTL_SECONDS:-3600}"
       VVZ_REGISTRATION_SERVER_ID: "${VVZ_REGISTRATION_SERVER_ID:-1csrv-postgres-dev}"
       VVZ_REGISTRATION_SERVER_NAME: "${VVZ_REGISTRATION_SERVER_NAME:-1csrv-postgres-dev}"
@@ -37,6 +38,11 @@ services:
       - ${PGSQL1C_CERTS:-/etc/pgsql1c/certs-dev}:/etc/vvz-1csrv-postgres/certs:ro
       - ${PGSQL1C_REGISTRY:-/var/pgsql1c/registry-dev}:/var/pgsql1c/registry
       - ${PGSQL1C_BACKUP:-/var/pgsql1c/backups-dev}:/var/backups/pgsql
+      # The download directory of the service and the alias of the backup volume
+      # inside it: the symbolic link of a download points into the alias, so the
+      # file the adapter serves stays inside the allowed download directory.
+      - ${PGSQL1C_DOWNLOADS:-/var/pgsql1c/downloads-dev}:/var/pgsql1c/downloads
+      - ${PGSQL1C_BACKUP:-/var/pgsql1c/backups-dev}:/var/pgsql1c/downloads/backups
     networks:
       pgsql1c_dev_net:
         aliases:

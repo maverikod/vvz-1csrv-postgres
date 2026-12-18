@@ -8,7 +8,8 @@ Two constraints of the table are state checks of the product and are deliberatel
 from the schemas: `db_name` is not a template database and `transfer_id` names a completed
 upload session. The adapter does not validate the JSON Schema `format` keyword, so the
 uuid4 columns carry the strict pattern that refuses a malformed identifier with a value
-violation.
+violation. The transfer session identifier is the one of the adapter 9.1.2: `tr_` and 32
+hexadecimal characters, never a uuid4.
 """
 
 from __future__ import annotations
@@ -34,9 +35,8 @@ PARAMETER_SCHEMAS: Dict[str, Dict[str, Any]] = {
     },
     "transfer_id": {
         "type": "string",
-        "description": "Идентификатор завершённой transfer-сессии загрузки файла",
-        "format": "uuid",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+        "description": "Идентификатор завершённой transfer-сессии загрузки файла (идентификатор адаптера вида tr_<32 hex>, не uuid4)",
+        "pattern": "^tr_[0-9a-f]{32}$",
     },
     "record_id": {
         "type": "string",

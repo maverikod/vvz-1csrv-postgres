@@ -37,5 +37,8 @@
   },
   "commands": {
     "metadata_validation_mode": 2
+  },
+  "transfer": {
+    "allowed_directories": ["${VVZ_DOWNLOAD_DIR}"]
   }
 }

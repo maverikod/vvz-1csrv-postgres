@@ -4,7 +4,10 @@ The endpoint is NOT an adapter route: the adapter resolver and its transfer
 tickets are not used. TLS is terminated by this process inside the container,
 the link identifier is a uuid4 and the link expires after the configured TTL.
 An unknown link answers 404, an expired link answers 410 and a GET answers 200
-with the file body and Range support.
+with the file body and Range support. The file itself is prepared in the
+download directory of the service: a directory named after the identifier holds
+a symbolic link to the backup file (the download rule of 2026-12-18), and the
+whole directory is removed when the TTL of the link has passed.
 
 Link store contract (owned by the registry step, read here only):
 SQLite table `backup_links(link_id TEXT PRIMARY KEY, file_name TEXT NOT NULL,
@@ -27,9 +30,8 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from urllib.parse import urlsplit
 
-LINK_ID_RE = re.compile(
-    r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-)
+from .downloads import LINK_ID_RE, remove_download, resolve_download
+
 FILE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$")
 PATH_RE = re.compile(r"^/backup-links/([^/]+)/([^/]+)$")
 RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
@@ -37,6 +39,8 @@ RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
 TABLE = "backup_links"
 COLUMNS = ("link_id", "file_name", "file_path", "created_at", "expires_at")
 CHUNK = 65536
+#: The period of the sweep that removes the download directory of an expired link.
+SWEEP_INTERVAL = 60.0
 
 
 class LinkStoreUnavailable(RuntimeError):
@@ -102,6 +106,34 @@ class LinkStore:
         except (TypeError, ValueError) as exc:
             raise LinkStoreUnavailable(f"malformed link row in {self._path}: {exc}") from exc
 
+    def expired_ids(self, ttl_seconds: int) -> list:
+        """Return the identifiers of the links whose TTL has passed."""
+        if not self._path.is_file():
+            raise LinkStoreUnavailable(f"link store {self._path} does not exist")
+        try:
+            connection = sqlite3.connect(f"file:{self._path}?mode=ro", uri=True)
+        except sqlite3.Error as exc:
+            raise LinkStoreUnavailable(f"cannot open {self._path}: {exc}") from exc
+        try:
+            cursor = connection.execute(
+                f"SELECT link_id, created_at, expires_at FROM {TABLE}"
+            )
+            rows = cursor.fetchall()
+        except sqlite3.Error as exc:
+            raise LinkStoreUnavailable(f"cannot read {self._path}: {exc}") from exc
+        finally:
+            connection.close()
+        now = time.time()
+        expired = []
+        for link_id, created_at, expires_at in rows:
+            try:
+                expiry = float(expires_at) if expires_at is not None else float(created_at) + float(ttl_seconds)
+            except (TypeError, ValueError):
+                continue
+            if now >= expiry:
+                expired.append(str(link_id))
+        return expired
+
 
 def parse_range(header: Optional[str], size: int) -> Optional[Tuple[int, int]]:
     """Return the inclusive byte range of *header* or None when absent."""
@@ -126,23 +158,6 @@ def parse_range(header: Optional[str], size: int) -> Optional[Tuple[int, int]]:
     if start >= size or start > end or start < 0:
         raise RangeNotSatisfiable(header)
     return start, end
-
-
-def resolve_file(record: LinkRecord, backup_dir: Path) -> Optional[Path]:
-    """Return the readable file of *record* inside *backup_dir*, or None."""
-    candidate = Path(record.file_path)
-    if not candidate.is_absolute():
-        candidate = backup_dir / record.file_name
-    try:
-        resolved = candidate.resolve()
-        root = backup_dir.resolve()
-    except OSError:
-        return None
-    if root != resolved and root not in resolved.parents:
-        return None
-    if not resolved.is_file():
-        return None
-    return resolved
 
 
 class BackupLinkHandler(BaseHTTPRequestHandler):
@@ -194,9 +209,12 @@ class BackupLinkHandler(BaseHTTPRequestHandler):
             self._error(404, "unknown_link", send_body)
             return
         if time.time() >= record.expiry(self.settings.backup_link_ttl_seconds):
+            # The TTL of the link has passed: the whole download directory of
+            # the identifier is removed and the link answers 410.
+            remove_download(self.settings.download_dir, link_id)
             self._error(410, "link_expired", send_body)
             return
-        target = resolve_file(record, self.settings.backup_dir)
+        target = resolve_download(self.settings.download_dir, link_id, file_name)
         if target is None:
             self._error(404, "unknown_link", send_body)
             return
@@ -242,18 +260,42 @@ class BackupLinkHandler(BaseHTTPRequestHandler):
         self._serve(send_body=False)
 
 
+def sweep_expired_downloads(settings: Any, store: LinkStore, interval: float = SWEEP_INTERVAL) -> None:
+    """Remove the download directory of every link whose TTL has passed.
+
+    The link store is owned by the registry step: when it cannot be read, the
+    round is skipped and the next one tries again.
+    """
+    while True:
+        time.sleep(interval)
+        try:
+            expired = store.expired_ids(settings.backup_link_ttl_seconds)
+        except LinkStoreUnavailable:
+            continue
+        for link_id in expired:
+            remove_download(settings.download_dir, link_id)
+
+
 def create_links_server(settings: Any) -> ThreadingHTTPServer:
     """Start the own HTTPS endpoint in a daemon thread and return the server."""
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(certfile=str(settings.links_cert), keyfile=str(settings.links_key))
 
+    store = LinkStore(settings.link_store_path)
     handler = type(
         "BoundBackupLinkHandler",
         (BackupLinkHandler,),
-        {"settings": settings, "store": LinkStore(settings.link_store_path)},
+        {"settings": settings, "store": store},
     )
     server = ThreadingHTTPServer((settings.links_host, settings.links_port), handler)
     server.socket = context.wrap_socket(server.socket, server_side=True)
     thread = threading.Thread(target=server.serve_forever, name="backup-links", daemon=True)
     thread.start()
+    sweeper = threading.Thread(
+        target=sweep_expired_downloads,
+        args=(settings, store),
+        name="backup-links-sweep",
+        daemon=True,
+    )
+    sweeper.start()
     return server

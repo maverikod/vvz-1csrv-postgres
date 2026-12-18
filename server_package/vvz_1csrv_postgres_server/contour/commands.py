@@ -13,6 +13,10 @@ from __future__ import annotations
 
 from typing import Any, Tuple
 
+from mcp_proxy_adapter.commands.result import CommandResult, ErrorResult, SuccessResult
+
+from ..downloads import DOMAIN_ERRORS, LinkError, issue_link
+from ..settings import ServerSettings
 from .base import ContourCommand
 from .errors import DOMAIN_ERROR_DATA_SCHEMA, DOMAIN_ERROR_DATA_SCHEMA_EXTENDED
 
@@ -309,6 +313,31 @@ class BackupDownloadLinkCommand(ContourCommand):
             "description": "Issue a link for one backup file",
         },
     )
+
+    async def execute(self, **kwargs: Any) -> CommandResult:
+        """Issue the link and prepare the file of the backup for the download.
+
+        The record of the link is written into the store of the links, and the
+        file for the download is prepared in the download directory of the
+        service: a directory named after the identifier holds a symbolic link
+        to the backup file itself.
+        """
+        settings = ServerSettings.from_env()
+        try:
+            data = issue_link(settings, str(kwargs["file_name"]))
+        except LinkError as exc:
+            code, message, condition = DOMAIN_ERRORS[exc.name]
+            return ErrorResult(
+                message=message,
+                code=code,
+                details={
+                    "domain_code": exc.name,
+                    "field": "file_name",
+                    "store": "backup_dir" if exc.name != "LINK_STORE_UNAVAILABLE" else "link_store",
+                    "when": condition,
+                },
+            )
+        return SuccessResult(data)
 
 
 class BaseListCommand(ContourCommand):
@@ -696,7 +725,7 @@ class BaseRestoreFromFileCommand(ContourCommand):
                     },
                     "transfer_id": {
                         "type": "string",
-                        "format": "uuid4",
+                        "format": "tr_ + 32 hex (pattern ^tr_[0-9a-f]{32}$)",
                     },
                     "source_size_bytes": {
                         "type": "integer",
@@ -770,7 +799,7 @@ class BaseRestoreFromFileCommand(ContourCommand):
         {
             "command": "base_restore_from_file",
             "params": {
-                "transfer_id": "6f1c0f5c-2b7e-4c1a-9f0d-5a1b2c3d4e5f",
+                "transfer_id": "tr_6f1c0f5c2b7e4c1a9f0d5a1b2c3d4e5f",
                 "db_name": "b1",
                 "drop_existing": True,
             },
