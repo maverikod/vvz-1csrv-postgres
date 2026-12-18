@@ -8,10 +8,38 @@ VERSION_FILE="$ROOT/VERSION"
 [[ -f "$VERSION_FILE" ]] || { echo "Missing $VERSION_FILE" >&2; exit 1; }
 VERSION="$(tr -d '[:space:]' < "$VERSION_FILE")"
 [[ -n "$VERSION" ]] || { echo "Empty version in $VERSION_FILE" >&2; exit 1; }
-DEB="$ROOT/packaging/vvz-1csrv-postgres-8327_${VERSION}_all.deb"
-ROLLBACK_DEB="$ROOT/packaging/vvz-1csrv-postgres-8327_1.0.18_all.deb"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+
+# The suite works with the package artifacts of the project when they exist
+# and builds its own otherwise: the transition logic reads the metadata of
+# the two packages (name and version), not their built content.
+make_test_deb() {
+  local out="$1" version="$2" dir
+  dir="$(mktemp -d "$TMP/deb.XXXXXX")"
+  mkdir -p "$dir/DEBIAN"
+  {
+    echo 'Package: vvz-1csrv-postgres-8327'
+    echo "Version: $version"
+    echo 'Section: misc'
+    echo 'Priority: optional'
+    echo 'Architecture: all'
+    echo 'Maintainer: vvz <vvz@localhost>'
+    echo 'Description: test artifact of the transition suite'
+  } >"$dir/DEBIAN/control"
+  dpkg-deb --build "$dir" "$out" >/dev/null
+}
+
+DEB="$ROOT/packaging/vvz-1csrv-postgres-8327_${VERSION}_all.deb"
+if [[ ! -f "$DEB" ]]; then
+  DEB="$TMP/vvz-1csrv-postgres-8327_${VERSION}_all.deb"
+  make_test_deb "$DEB" "$VERSION"
+fi
+ROLLBACK_DEB="$ROOT/packaging/vvz-1csrv-postgres-8327_1.0.18_all.deb"
+if [[ ! -f "$ROLLBACK_DEB" ]]; then
+  ROLLBACK_DEB="$TMP/vvz-1csrv-postgres-8327_1.0.18_all.deb"
+  make_test_deb "$ROLLBACK_DEB" 1.0.18
+fi
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 assert_eq() { [[ "$1" == "$2" ]] || fail "$3: expected '$2', got '$1'"; }
@@ -294,7 +322,9 @@ VERIFY
 }
 
 run_helper() {
-  env PATH="$CASE/bin:$PATH" SIM_STATE="$SIM_STATE" \
+  # VERSION is exported: the fake commands read the version of the package
+  # they install, exactly as the helper computes it.
+  env PATH="$CASE/bin:$PATH" SIM_STATE="$SIM_STATE" VERSION="$VERSION" \
     OLD_UNIT=old.service DUAL_UNIT=dual.service \
     OLD_CONTAINER=old-container TARGET_CONTAINER=target-container MANUAL_CONTAINER=manual-container \
     NETWORK=test-network NETWORK_IP=10.23.0.2 DEB="$DEB" OLD_VAR="$CASE/var" OLD_ETC="$CASE/etc" OLD_LOG="$CASE/log" \
@@ -531,5 +561,88 @@ assert_eq "$(cat "$SIM_STATE/old_running")" false 'manual recovery old container
 assert_eq "$(cat "$SIM_STATE/network_exists")" true 'manual recovery network existence'
 assert_eq "$(cat "$SIM_STATE/network_subnet")" 10.23.0.0/16 'manual recovery network subnet'
 echo 'PASS current-manual-recovery'
+
+# The transition state of the host decides whether the production package
+# needs the transition marker of the helper: a clean host installs without it,
+# a host with a legacy installation does not.
+STATE_HELPER="$ROOT/packaging/debian/vvz-1csrv-postgres-8327/usr/libexec/vvz-1csrv-postgres-8327/pgsql1c-legacy-state"
+POSTINST="$ROOT/packaging/debian/vvz-1csrv-postgres-8327/DEBIAN/postinst"
+assert_file "$STATE_HELPER"
+assert_file "$POSTINST"
+
+run_state_helper() {
+  local upgrade="${1:-0}"
+  env PATH="$CASE/bin:$PATH" SIM_STATE="$SIM_STATE" \
+    OLD_UNIT=old.service DUAL_UNIT=dual.service \
+    OLD_CONTAINER=old-container TARGET_CONTAINER=target-container MANUAL_CONTAINER=manual-container \
+    DUAL_ACTIVE_CONTAINER=dual-active-container \
+    NETWORK=test-network NETWORK_IP=10.23.0.2 OLD_VAR="$CASE/var" OLD_ETC="$CASE/etc" OLD_LOG="$CASE/log" \
+    VVZ_LEGACY_CONTAINER=old-container VVZ_LEGACY_UNIT=old.service VVZ_DUAL_UNIT=dual.service \
+    VVZ_STATE_DIR="$CASE/lib/state" \
+    "$STATE_HELPER" "$upgrade"
+}
+
+expect_state() {
+  local name="$1" expected="$2" upgrade="${3:-0}" actual
+  actual="$(run_state_helper "$upgrade")"
+  assert_eq "$actual" "$expected" "$name transition state"
+  echo "PASS $name"
+}
+
+# A clean host: no legacy container, no running legacy stack, no dual
+# installation. The package installs without the transition marker.
+new_case clean-host
+printf 'false\n' >"$SIM_STATE/old_exists"
+printf 'inactive\n' >"$SIM_STATE/old_active"
+printf 'inactive\n' >"$SIM_STATE/dual_active"
+expect_state clean-host not-required
+
+# A host with a legacy installation: the preserved container of the old line.
+# The marker of the transition is required.
+new_case legacy-container
+printf 'inactive\n' >"$SIM_STATE/dual_active"
+expect_state legacy-container required
+
+# A host with a legacy installation: the running legacy stack.
+new_case legacy-unit-active
+printf 'false\n' >"$SIM_STATE/old_exists"
+printf 'active\n' >"$SIM_STATE/old_active"
+printf 'inactive\n' >"$SIM_STATE/dual_active"
+expect_state legacy-unit-active required
+
+# The dual runtime is already installed here: the transition of this host
+# completed. The preserved legacy container changes nothing.
+new_case dual-transition-complete
+printf 'inactive\n' >"$SIM_STATE/dual_active"
+printf 'schema=vvz-transition-complete/v1\n' >"$CASE/lib/state/transition-complete"
+expect_state dual-transition-complete not-required
+
+# The dual runtime of this host runs already.
+new_case dual-unit-active
+printf 'active\n' >"$SIM_STATE/dual_active"
+expect_state dual-unit-active not-required
+
+# An upgrade of an already installed dual package carries no transition.
+new_case dual-upgrade
+printf 'inactive\n' >"$SIM_STATE/dual_active"
+expect_state dual-upgrade not-required 1
+
+# The half-installed new package never relaxes the protection of a legacy
+# host: the state of the host is read from the runtime, not from the package.
+new_case half-installed-package
+printf '1.0.18\n' >"$SIM_STATE/package_version"
+printf 'inactive\n' >"$SIM_STATE/dual_active"
+expect_state half-installed-package required
+if grep -q 'dpkg' "$STATE_HELPER"; then
+  fail 'the transition state must not be read from the state of the package'
+fi
+
+# The postinst asks the helper and refuses a missing marker only in the
+# 'required' branch.
+grep -q 'pgsql1c-legacy-state' "$POSTINST" || fail 'the postinst does not read the transition state of the host'
+grep -q 'transition snapshot marker is missing' "$POSTINST" || fail 'the refusal on a missing marker is gone'
+if grep -q 'UPGRADE_FROM_DUAL" -eq 0 \] && \[ ! -f /var/lib/vvz-1csrv-postgres-8327/transition-ready' "$POSTINST"; then
+  fail 'the marker is still required on every host'
+fi
 
 echo 'All transition helper tests passed'

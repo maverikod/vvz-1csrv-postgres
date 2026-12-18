@@ -37,12 +37,20 @@ UPGRADE_FROM_DUAL=0
 if [ "${2:-}" = "1.0.19" ]; then
   UPGRADE_FROM_DUAL=1
 fi
-if [ "$UPGRADE_FROM_DUAL" -eq 0 ] && [ ! -f /var/lib/vvz-1csrv-postgres-8327/transition-ready ]; then
-  echo "vvz-1csrv-postgres-8327: transition snapshot marker is missing." >&2
-  echo "Run: sudo ./packaging/install-dual-1c.sh" >&2
-  exit 1
-fi
-if [ "$UPGRADE_FROM_DUAL" -eq 0 ]; then
+# The transition snapshot marker authorises the takeover of a legacy
+# runtime. It is required only when this host still carries a legacy
+# installation that the dual package would displace; a clean host installs
+# without it. The state of the host is read from the runtime by
+# pgsql1c-legacy-state: the state of the package being installed never
+# decides it, so a half-installed new package never relaxes the protection
+# of a legacy host.
+TRANSITION="$("${LIB}/pgsql1c-legacy-state" "$UPGRADE_FROM_DUAL")"
+if [ "$TRANSITION" = required ]; then
+  if [ ! -f /var/lib/vvz-1csrv-postgres-8327/transition-ready ]; then
+    echo "vvz-1csrv-postgres-8327: transition snapshot marker is missing." >&2
+    echo "Run: sudo ./packaging/install-dual-1c.sh" >&2
+    exit 1
+  fi
   SNAPSHOT_DIR="$(cat /var/lib/vvz-1csrv-postgres-8327/transition-ready)"
   if [ ! -f "$SNAPSHOT_DIR/old-storage.tar" ] || [ ! -f "$SNAPSHOT_DIR/SHA256SUMS" ] \
     || ! (cd "$SNAPSHOT_DIR" && sha256sum -c SHA256SUMS >/dev/null); then

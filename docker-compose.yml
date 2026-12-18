@@ -14,7 +14,7 @@ services:
       - "1540:1540"
       - "1541:1541"
       - "1560-1591:1560-1591"
-      - "8010:8010"
+      - "8030:8010"
     environment:
       PGDATA: /var/lib/pgpro/std-16/data
       INIT_PGDATA: "0"

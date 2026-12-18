@@ -1,0 +1,68 @@
+#!/bin/bash
+# The transition state of the host for the dual 1csrv-postgres package.
+#
+# Usage: pgsql1c-legacy-state [upgrade-from-dual]
+#
+# Prints one word:
+#   required      the host carries a legacy installation that this package
+#                 would displace. The transition snapshot of
+#                 packaging/install-dual-1c.sh must exist and its marker
+#                 /var/lib/vvz-1csrv-postgres-8327/transition-ready must be
+#                 present, otherwise the package refuses the takeover.
+#   not-required  the host carries no legacy installation, or the dual runtime
+#                 is already installed here: the package installs without the
+#                 marker.
+#
+# The state is read from the runtime of the host, never from the state of the
+# package that is being installed: a half-installed new package never decides
+# it. The names of the runtime objects are overridable for the test.
+set -u
+
+LEGACY_CONTAINER="${VVZ_LEGACY_CONTAINER:-vvz-1csrv-postgres-app-1}"
+LEGACY_UNIT="${VVZ_LEGACY_UNIT:-pgsql1c-stack.service}"
+DUAL_UNIT="${VVZ_DUAL_UNIT:-pgsql1c-stack-8327.service}"
+STATE_DIR="${VVZ_STATE_DIR:-/var/lib/vvz-1csrv-postgres-8327}"
+
+unit_is_active() {
+  [ "$(systemctl is-active "$1" 2>/dev/null || true)" = active ]
+}
+
+container_exists() {
+  docker inspect "$1" >/dev/null 2>&1
+}
+
+# The dual runtime of this host is already installed: the transition of this
+# host completed, or its unit runs.
+dual_installed() {
+  [ -f "$STATE_DIR/transition-complete" ] && return 0
+  unit_is_active "$DUAL_UNIT" && return 0
+  return 1
+}
+
+# A legacy installation is present: the preserved container of the old line or
+# the running legacy stack. Its data is the data this package takes over.
+legacy_present() {
+  container_exists "$LEGACY_CONTAINER" && return 0
+  unit_is_active "$LEGACY_UNIT" && return 0
+  return 1
+}
+
+# An upgrade of an already installed dual package carries no transition: the
+# dual runtime owns the storage of this host already.
+if [ "${1:-0}" = 1 ]; then
+  echo not-required
+  exit 0
+fi
+
+if dual_installed; then
+  echo not-required
+  exit 0
+fi
+
+if legacy_present; then
+  echo required
+  exit 0
+fi
+
+echo not-required
+exit 0
