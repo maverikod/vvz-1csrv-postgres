@@ -140,4 +140,72 @@ echo ""
 echo "status: $STATUS"
 [[ "$STATUS" == "404" ]] || fail "the unknown link answered $STATUS instead of 404"
 
+section "G4: the adapter serves the file through the symbolic link of the download directory"
+ssh -o BatchMode=yes "$HOST" "docker exec -i $CONTAINER $VENV/bin/python -" << 'PY'
+import asyncio
+import json
+import re
+import uuid
+from pathlib import Path
+
+from mcp_proxy_adapter.client.jsonrpc_client import JsonRpcClient
+
+from vvz_1csrv_postgres_server.downloads import issue_link, link_path
+from vvz_1csrv_postgres_server.settings import ServerSettings
+
+CERTS = "/etc/vvz-1csrv-postgres/certs"
+BACKUP = Path("/var/backups/pgsql")
+
+
+async def begin(client, source_path, filename):
+    try:
+        answer = await client.execute_command("transfer_download_begin", {
+            "source_path": source_path, "filename": filename, "compression": "identity"})
+        return json.dumps(answer)
+    except Exception as exc:
+        return json.dumps({"exception": type(exc).__name__, "message": str(exc)})
+
+
+async def main():
+    settings = ServerSettings.from_env()
+    name = "proof-adapter-" + uuid.uuid4().hex[:8] + ".bz2"
+    payload = b"1csrv-postgres DEV proof of the adapter transfer\n"
+    (BACKUP / name).write_bytes(payload)
+    data = issue_link(settings, name)
+    link_id = data["link_id"]
+    prepared = link_path(settings.download_dir, link_id, name)
+    print("download dir:", settings.download_dir)
+    print("link id:", link_id)
+    print("prepared:", prepared, "| is a symlink:", prepared.is_symlink())
+    if not prepared.is_symlink():
+        raise SystemExit("the prepared download is not a symbolic link")
+    client = JsonRpcClient(
+        protocol="https", host="127.0.0.1", port=8011,
+        cert=CERTS + "/client.crt", key=CERTS + "/client.key", ca=CERTS + "/ca.crt",
+        check_hostname=False, timeout=60,
+    )
+    answer = await begin(client, str(prepared), name)
+    print("transfer_download_begin (the symbolic link):", answer[:400])
+    found = re.search(r"tr_[0-9a-f]{32}", answer)
+    if not found:
+        raise SystemExit("the adapter refused the prepared symbolic link")
+    transfer_id = found.group(0)
+    print("transfer id:", transfer_id)
+    destination = "/tmp/vvz-adapter-download.bin"
+    await client.download_file(transfer_id, destination)
+    served = Path(destination).read_bytes()
+    print("the bytes served by the adapter:", served)
+    if served != payload:
+        raise SystemExit("the adapter served other bytes than the backup file")
+    refused = await begin(client, str(BACKUP / name), name)
+    print("transfer_download_begin (the backup directory):", refused[:400])
+    if "TransferPathNotAllowedError" not in refused and "not inside an allowed download directory" not in refused:
+        raise SystemExit("the adapter served a file outside the download directory")
+    print("the original backup file is intact:", (BACKUP / name).is_file())
+    print("G4 OK")
+
+
+asyncio.run(main())
+PY
+
 section "the proof of the DEV service is complete"
