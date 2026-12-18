@@ -6,6 +6,9 @@ The check proves the acceptance criteria C1-C4 of the skeleton step:
 * C2 and C3 - every command carries the mandatory metadata of the standard 9.1.0 (effect,
   domains, domain_version, descr, description, the parameter schema, return_value, error_cases,
   usage_examples, work_functions, work_function_version) and the values match the snapshot;
+* C5 - the constraints of every accepted parameter (the pattern, the enum, the bounds, the default)
+  and its description are the ones the snapshot declares, so the format of transfer_id (tr_ + 32
+  hex) and every other column are checked exactly and not by their type alone;
 * C4 - the info table of contents holds the six blocks of the server description (overview,
   backups, bases, registry, services, errors) and the title of the application description is one
   line of at most 80 characters.
@@ -107,6 +110,11 @@ def run(target) -> Outcome:
 
     expected = {row["command"]: row for row in command_rows(matrix)}
     details.append("the snapshot declares " + str(len(expected)) + " commands")
+    parameter_descriptions = {
+        str(entry.get("name")): entry.get("description")
+        for entry in (matrix.get("parameters") or [])
+        if entry.get("name")
+    }
 
     try:
         help_data = command_data(target, "help")
@@ -216,6 +224,8 @@ def run(target) -> Outcome:
             mismatches.append("descr " + repr(descr) + " instead of " + repr(row.get("descr")))
 
         # The parameter schema of the standard is the parameter schema of the command.
+        published_parameters = whole.get("parameters")
+        published_parameters = published_parameters if isinstance(published_parameters, dict) else {}
         schema = card.get("schema")
         schema = schema if isinstance(schema, dict) else {}
         properties = schema.get("properties")
@@ -250,6 +260,44 @@ def run(target) -> Outcome:
                     + ("required" if name in required else "optional")
                     + " instead of "
                     + str(cell.get("presence"))
+                )
+            # The constraints of the column are checked exactly: the type alone does not carry the
+            # format of the value (the pattern of transfer_id is tr_ + 32 hex, not uuid4).
+            allowed = cell.get("allowed_values") or {}
+            for key, schema_key in (
+                ("pattern", "pattern"),
+                ("enum", "enum"),
+                ("minimum", "minimum"),
+                ("maximum", "maximum"),
+                ("default", "default"),
+                ("min_length", "minLength"),
+                ("max_length", "maxLength"),
+            ):
+                if key not in allowed:
+                    continue
+                expected_value = allowed.get(key)
+                actual_value = spec.get(schema_key)
+                if actual_value != expected_value:
+                    mismatches.append(
+                        "the parameter "
+                        + name
+                        + " has the "
+                        + schema_key
+                        + " "
+                        + repr(actual_value)
+                        + " instead of "
+                        + repr(expected_value)
+                    )
+            published_description = (published_parameters.get(name) or {}).get("description")
+            expected_description = parameter_descriptions.get(name)
+            if expected_description is not None and published_description != expected_description:
+                mismatches.append(
+                    "the parameter "
+                    + name
+                    + " has the description "
+                    + repr(published_description)
+                    + " instead of "
+                    + repr(expected_description)
                 )
 
         # The result contract of the standard is the successful result of the command.

@@ -10,13 +10,13 @@
   "authority": {
     "matrix_todo_id": "3c71a756-8fbc-4f6c-9885-eb2ab152897d",
     "matrix_todo_title": "Матрица команд, связи параметров и контракты результатов",
-    "matrix_todo_updated_at": "2026-12-17T17:44:48.820081+00:00",
-    "matrix_todo_description_hash": "516be21b198c08253a457b5e0b596868ebad63e110ecf1a5e4ff23c3706e3f07",
+    "matrix_todo_updated_at": "2026-12-18T05:05:00.367994+00:00",
+    "matrix_todo_description_hash": "f709a6d5e2b10b1fb462742fc62f3298cbac2527035878221353089822a81c8f",
     "root_todo_id": "8550117a-eee4-480a-b661-d2699718688a",
     "step_todo_id": "d1eb7764-e658-4683-9834-37926f6254a9",
     "children": [
-      {"todo_id": "f8fd1834-0916-416c-9d7f-f67b3ea034af", "group": "A-backups", "updated_at": "2026-12-17T17:44:49.219750+00:00", "description_hash": "6961dda97cdf7a399b9b591c61251eae65b0a29e97d578df5d55c0e186305de9"},
-      {"todo_id": "f5461809-331a-4b59-838d-2a4b7e4ef6a8", "group": "B-bases", "updated_at": "2026-12-17T16:59:02.855018+00:00", "description_hash": "7f28bedd330cec3f9fa6baf3704bf914eec53448c4987be37b2fcfc0125e72bc"},
+      {"todo_id": "f8fd1834-0916-416c-9d7f-f67b3ea034af", "group": "A-backups", "updated_at": "2026-12-18T04:40:50.879882+00:00", "description_hash": "5caca170186882778db12ca97437eeb1a50033284df994712d84fec775b439d1"},
+      {"todo_id": "f5461809-331a-4b59-838d-2a4b7e4ef6a8", "group": "B-bases", "updated_at": "2026-12-18T04:30:11.568577+00:00", "description_hash": "8175b0ac9b96c7c261fe1897c2f514cdd057923206bf14fe2e541cab922ed295"},
       {"todo_id": "864fa004-bb42-44b1-bb1b-3925d88735b4", "group": "C-registry", "updated_at": "2026-12-17T16:59:09.314808+00:00", "description_hash": "31e436d288ac79a7f35ba35f3b7a3dfe354ccc11dfb47cad91123dda2553d28a"},
       {"todo_id": "95dc6439-e576-45b3-8767-9da6f39dad6f", "group": "D-control", "updated_at": "2026-12-17T16:57:31.867709+00:00", "description_hash": "c76ca5fbc2d9fd1d6d4fe01974ba295973742353a92e91b4b1fe2565070c8567"}
     ]
@@ -110,14 +110,39 @@
       "protocol": "https",
       "link_id": "uuid4",
       "responses": {"known_link": 200, "unknown_link_id": 404, "expired_ttl": 410},
-      "range_support": true
+      "range_support": true,
+      "description": "GET/HEAD https://<host>:<port>/backup-links/{link_id}/{file_name}; link_id — uuid4, выдаётся командой; срок жизни — TTL из конфига сервера (backup_link_ttl_seconds, по умолчанию 3600 секунд — решение пользователя 2026-12-17); ответ 200 с телом файла (поддержка Range), 404 при неизвестном link_id, 410 при истёкшем TTL. Протокол — https независимо от настроек адаптера; сертификат с CN, совпадающим с именем контейнера. Файл для скачивания готовится по правилу скачивания (решение пользователя 2026-12-18): в отдельном каталоге скачиваний создаётся каталог с именем = uuid4 (идентификатор ссылки link_id), в него помещается символическая ссылка на сам файл — приоритетный вариант: сервер отдаёт файл по этой ссылке как статический файл обычного HTTP-сервера (URL с идентификатором); копия файла для скачивания создаётся только тогда, когда символическую ссылку создать невозможно; по истечении TTL каталог удаляется целиком, после чего ссылка даёт 410.",
+      "download_rule": "Правило скачивания файлов (см. раздел download_rule): отдельный каталог скачиваний → каталог с именем = uuid4 (идентификатор ссылки link_id) → символическая ссылка на сам файл (приоритетный вариант: сервер отдаёт файл по этой ссылке как статический файл обычного HTTP-сервера, URL с идентификатором), копия файла — только если символическую ссылку создать невозможно; по истечении TTL каталог удаляется целиком; исходный файл бекапа не перемещается, не переименовывается и не удаляется."
     },
     "transfer_upload_session": ["transfer_upload_begin", "PUT chunks", "transfer_upload_complete"]
+  },
+  "download_rule": {
+    "title": "Правило скачивания файлов",
+    "authority": "Матричный TODO 3c71a756-8fbc-4f6c-9885-eb2ab152897d, нормативный раздел «Правило скачивания файлов» (решение пользователя 2026-12-18 с поправкой пользователя 2026-12-18 о приоритете символической ссылки); принято и одобрено пользователем 2026-12-18, 07:02 EET — запись owner_approval в матричном TODO.",
+    "points": [
+      "1. Файл для скачивания готовится в ОТДЕЛЬНОМ КАТАЛОГЕ скачиваний сервиса; каталог бекапов /var/backups/pgsql для этого не используется (конкретный путь каталога скачиваний внутри контейнера фиксируется на шаге реализации).",
+      "2. В каталоге скачиваний для каждого скачивания создаётся КАТАЛОГ с именем = uuid4.",
+      "3. В этот каталог помещается СИМВОЛИЧЕСКАЯ СЫЛКА на сам файл — приоритетный вариант (поправка пользователя 2026-12-18): сервер отдаёт файл по этой ссылке как статический файл обычного HTTP-сервера (URL с идентификатором). КОПИЯ файла для скачивания создаётся только тогда, когда символическую ссылку создать невозможно.",
+      "4. По истечении TTL каталог удаляется целиком (для ссылки backup_download_link TTL = backup_link_ttl_seconds; для скачивания клиентом через transfer_download_begin — TTL сессии адаптера).",
+      "5. Исходный файл бекапа не перемещается, не переименовывается и не удаляется."
+    ],
+    "publication": {
+      "info_block": "server.backups",
+      "note": "Д1.4 матричного TODO: тексты content блоков описания сервера уточняются на шаге реализации. Приведённые утверждения — точная публикация одобренного правила, которую должен нести развёрнутый сервер; проверка contour.matrix_identity требует их дословного наличия в этом блоке.",
+      "required_statements": [
+        "The file for the download is prepared in a separate download directory of the service; the backup directory is not used for it.",
+        "For every download the service creates a directory named after the link identifier, a uuid4.",
+        "That directory holds a symbolic link to the backup file itself - the priority variant: the server serves the file through the link as a static file of an ordinary HTTP server, and the URL carries the identifier.",
+        "A copy of the file for the download is created only when a symbolic link cannot be created.",
+        "When the link expires the download directory is removed entirely and the link answers 410.",
+        "The original backup file is not moved, not renamed and not deleted."
+      ]
+    }
   },
   "parameters": [
     {"name": "db_name", "type": "string", "constraints": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$", "not_a_template_database": true}, "description": "Имя базы данных PostgreSQL на сервере стека"},
     {"name": "file_name", "type": "string", "constraints": {"pattern": "^[A-Za-z0-9._-]{1,240}\\.bz2$", "no_path_separators": true}, "description": "Имя файла бекапа в каталоге бекапов контейнера"},
-    {"name": "transfer_id", "type": "string", "constraints": {"format": "uuid4", "session_must_be_completed": true}, "description": "Идентификатор завершённой transfer-сессии загрузки файла"},
+    {"name": "transfer_id", "type": "string", "constraints": {"format": "tr_ + 32 hex (pattern ^tr_[0-9a-f]{32}$)", "pattern": "^tr_[0-9a-f]{32}$", "session_must_be_completed": true}, "description": "Идентификатор завершённой transfer-сессии загрузки файла (идентификатор адаптера вида tr_<32 hex>, не uuid4)"},
     {"name": "record_id", "type": "string", "constraints": {"format": "uuid4"}, "description": "Идентификатор записи архивной копии в реестре"},
     {"name": "schedule_id", "type": "string", "constraints": {"format": "uuid4"}, "description": "Идентификатор записи cron-расписания в реестре"},
     {"name": "cron_expression", "type": "string", "constraints": {"fields": 5, "field_separator": " ", "fields_order": ["minute", "hour", "day", "month", "day-of-week"], "min_length": 1, "max_length": 100}, "description": "Расписание в формате cron из пяти полей"},
@@ -221,7 +246,8 @@
         "file_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9._-]{1,240}\\.bz2$"}, "presence": "required"}
       },
       "usage_examples": [{"command": "backup_download_link", "params": {"file_name": "b1-1-08.00.bz2"}, "description": "Issue a link for one backup file"}],
-      "side_effects": "Создаёт запись ссылки (uuid4 + срок жизни) в хранилище ссылок сервера; файл не копируется и не перемещается; ссылка не логируется. Команда сервера, в контур клиента НЕ входит.",
+      "side_effects": "Создаёт запись ссылки (uuid4 + срок жизни) в хранилище ссылок сервера; в отдельном каталоге скачиваний создаётся каталог с именем = uuid4 (идентификатор ссылки link_id), в него помещается символическая ссылка на сам файл бекапа — приоритетный вариант: сервер отдаёт файл по этой ссылке как статический файл обычного HTTP-сервера (URL с идентификатором); копия файла бекапа для скачивания создаётся только тогда, когда символическую ссылку создать невозможно; исходный файл бекапа не перемещается и не удаляется; по истечении TTL каталог скачивания удаляется целиком; ссылка не логируется. Команда сервера, в контур клиента НЕ входит.",
+      "clarification": "Уточнение для команды backup_download_link: значение поля ttl_seconds берётся из настройки сервера backup_link_ttl_seconds (целое, секунды; хостовая переменная PGSQL1C_BACKUP_LINK_TTL_SECONDS в /etc/default/pgsql1c-stack) со значением по умолчанию 3600 секунд — принято пользователем 2026-12-17 (родительский TODO, раздел Д4 и решение 5). Механизм скачивания для этой команды — по правилу скачивания родительского TODO (раздел «Правило скачивания файлов», решение пользователя 2026-12-18 с поправкой пользователя 2026-12-18 о приоритете символической ссылки): отдельный каталог скачиваний → каталог с именем = uuid4 (идентификатор ссылки link_id) → символическая ссылка на сам файл бекапа (приоритетный вариант: сервер отдаёт файл по этой ссылке как статический файл обычного HTTP-сервера, URL с идентификатором), копия файла бекапа — только если символическую ссылку создать невозможно; по истечению TTL каталог удаляется целиком (после этого ссылка даёт 410).",
       "result_contract": {
         "success": {
           "description": "Выданная ссылка с идентификатором, сроком жизни и метаданными файла.",
@@ -396,11 +422,11 @@
       "work_functions": ["manage_backups", "run_checks_and_commands"], "work_function_version": 1,
       "required": ["transfer_id", "db_name"],
       "parameters": {
-        "transfer_id": {"allowed_types": ["string"], "allowed_values": {"format": "uuid4", "session_must_be_completed": true}, "presence": "required"},
+        "transfer_id": {"allowed_types": ["string"], "allowed_values": {"format": "tr_ + 32 hex (pattern ^tr_[0-9a-f]{32}$)", "pattern": "^tr_[0-9a-f]{32}$", "session_must_be_completed": true}, "presence": "required"},
         "db_name": {"allowed_types": ["string"], "allowed_values": {"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$"}, "presence": "required"},
         "drop_existing": {"allowed_types": ["boolean"], "allowed_values": {"default": false}, "presence": "optional"}
       },
-      "usage_examples": [{"command": "base_restore_from_file", "params": {"transfer_id": "6f1c0f5c-2b7e-4c1a-9f0d-5a1b2c3d4e5f", "db_name": "b1", "drop_existing": true}, "description": "Restore base b1 from an uploaded dump"}],
+      "usage_examples": [{"command": "base_restore_from_file", "params": {"transfer_id": "tr_6f1c0f5c2b7e4c1a9f0d5a1b2c3d4e5f", "db_name": "b1", "drop_existing": true}, "description": "Restore base b1 from an uploaded dump"}],
       "side_effects": "Читает staged-файл transfer-сессии с диска сервера; при drop_existing=true существующая база удаляется и создаётся заново; при отсутствии базы она создаётся; после успешного восстановления файл сессии удаляется; удерживается глобальная блокировка.",
       "result_contract": {
         "success": {
@@ -409,7 +435,7 @@
             "type": "object",
             "properties": {
               "db_name": {"type": "string"},
-              "transfer_id": {"type": "string", "format": "uuid4"},
+              "transfer_id": {"type": "string", "format": "tr_ + 32 hex (pattern ^tr_[0-9a-f]{32}$)"},
               "source_size_bytes": {"type": "integer"},
               "restored_at": {"type": "string", "format": "date-time"},
               "duration_seconds": {"type": "number"},
@@ -950,13 +976,13 @@
     {"id": "X2", "relation": "base_restore_from_backup.file_name берётся из backup_list и должен существовать в каталоге бекапов", "kind": "dependency", "consequence": {"error_code": -32004, "error_name": "BACKUP_FILE_NOT_FOUND"}},
     {"id": "X3", "relation": "backup_download_link.file_name берётся из backup_list, тот же каталог бекапов", "kind": "dependency", "consequence": {"error_code": -32004, "error_name": "BACKUP_FILE_NOT_FOUND"}},
     {"id": "X4", "relation": "archive_record_create/update: file_name должен существовать в каталоге бекапов, db_name — среди баз", "kind": "dependency", "consequence": {"error_codes": [-32004, -32001], "error_names": ["BACKUP_FILE_NOT_FOUND", "BASE_NOT_FOUND"]}},
-    {"id": "X5", "relation": "base_restore_from_file.transfer_id должен ссылаться на завершённую сессию transfer_upload_begin → PUT чанков → transfer_upload_complete; байты файла в параметр не передаются", "kind": "dependency", "consequence": {"error_codes": [-32006, -32007], "error_names": ["TRANSFER_NOT_READY", "TRANSFER_CHECKSUM_MISMATCH"]}},
+    {"id": "X5", "relation": "base_restore_from_file.transfer_id (формат tr_ + 32 hex — идентификатор сессии адаптера 9.1.2) должен ссылаться на завершённую сессию transfer_upload_begin → PUT чанков → transfer_upload_complete; байты файла в параметр не передаются", "kind": "dependency", "consequence": {"error_codes": [-32006, -32007], "error_names": ["TRANSFER_NOT_READY", "TRANSFER_CHECKSUM_MISMATCH"]}},
     {"id": "X6", "relation": "изменяющие команды не выполняются параллельно (глобальная блокировка); команды чтения блокировку не берут", "kind": "mutual_exclusion", "consequence": {"error_code": -32012, "error_name": "OPERATION_IN_PROGRESS"}},
     {"id": "X7", "relation": "base_delete.db_name должен существовать и не иметь активных подключений", "kind": "dependency", "consequence": {"error_codes": [-32001, -32003], "error_names": ["BASE_NOT_FOUND", "BASE_IN_USE"]}},
     {"id": "X8", "relation": "base_create.db_name не должен совпадать с существующей базой; base_create.owner должен быть существующей ролью", "kind": "dependency", "consequence": {"error_codes": [-32002, -32018], "error_names": ["BASE_EXISTS", "ROLE_NOT_FOUND"]}},
     {"id": "X9", "relation": "cron_schedule_create/update.db_name (если задан) должен существовать среди баз", "kind": "dependency", "consequence": {"error_code": -32001, "error_name": "BASE_NOT_FOUND"}},
     {"id": "X10", "relation": "archive_record_delete удаляет только запись реестра; файл бекапа остаётся и продолжает выдаваться backup_list", "kind": "independence", "consequence": {"violation": null, "command_body_runs": true}},
-    {"id": "X11", "relation": "вторая команда скачивания у клиента — встроенная команда адаптера transfer_download_begin с source_path = file_path из backup_list, затем чанки GET и сверка SHA-256; ссылку backup_download_link клиент не использует", "kind": "dependency", "consequence": {"error_code": -32006, "error_name": "TRANSFER_NOT_READY"}},
+    {"id": "X11", "relation": "вторая команда скачивания бекапа у клиента — встроенная команда адаптера transfer_download_begin с source_path = file_path из backup_list, затем чанки GET и сверка SHA-256; ссылку backup_download_link клиент не использует; файл для скачивания готовится по правилу скачивания: отдельный каталог → каталог с именем = uuid4 → символическая ссылка на сам файл (приоритетный вариант: сервер отдаёт файл по этой ссылке как статический файл обычного HTTP-сервера, URL с идентификатором), копия файла — только если символическую ссылку создать невозможно; по истечении TTL каталог удаляется целиком", "kind": "dependency", "consequence": {"error_code": -32006, "error_name": "TRANSFER_NOT_READY"}},
     {"id": "X12", "relation": "внутренний поток планировщика сервера и изменяющие команды не выполняются параллельно: бекап планировщика берёт ту же глобальную блокировку операций", "kind": "mutual_exclusion", "consequence": {"error_code": -32012, "error_name": "OPERATION_IN_PROGRESS"}}
   ],
   "error_catalog": [
