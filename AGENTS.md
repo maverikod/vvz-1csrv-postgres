@@ -32,7 +32,7 @@ No other contract, plan, project, context or tool read is allowed during startup
 
 # 1csrv-postgres - Codex operating contract
 
-**Prompts template:** `codex-prompts-v1` rev **1.7.118** (2026-12-17)
+**Prompts template:** `codex-prompts-v1` rev **1.7.119** (2026-12-18)
 
 This file is the entrypoint and is loaded automatically at session start.
 

@@ -1,9 +1,9 @@
 # 1csrv-postgres Qwen prompt package
 
 `../QWEN.md` is the entrypoint. This directory contains the project-bound
-Qwen contract bundle generated from `templates/qwen/v1.7.118` by `scripts/bind_bundles.py`.
+Qwen contract bundle generated from `templates/qwen/v1.7.119` by `scripts/bind_bundles.py`.
 
-Package version: `v1.7.118`
+Package version: `v1.7.119`
 
 ## Layout
 

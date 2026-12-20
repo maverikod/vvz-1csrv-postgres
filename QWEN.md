@@ -28,7 +28,7 @@ If the tool reports truncation, finish that same file through EOF before proceed
 
 # 1csrv-postgres - Qwen operating contract
 
-**Prompts template:** `qwen-prompts-v1` rev **1.7.118** (2026-12-17)
+**Prompts template:** `qwen-prompts-v1` rev **1.7.119** (2026-12-18)
 
 This file is the entrypoint and is loaded automatically at session start.
 
