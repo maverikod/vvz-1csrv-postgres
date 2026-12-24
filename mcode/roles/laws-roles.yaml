@@ -29,6 +29,7 @@ roles:
     - assigned_reads_gate
     - logger_exchange
     - cas_index_is_dev
+    - fleet_lines
     - lmrs_only_through_macsc
     - agent_report_in_planner
     - todo_tree_work
@@ -63,6 +64,7 @@ roles:
     - library_examples_are_the_pipeline
     - service_packaging_standard
     - single_build_and_publication_flow
+    - build_credentials
     - pypi_publication_scope
     - dev_prod_instances
     - pipeline_environment
@@ -84,6 +86,7 @@ roles:
     - library_examples_are_the_pipeline
     - service_packaging_standard
     - single_build_and_publication_flow
+    - build_credentials
     - pypi_publication_scope
     - dev_prod_instances
     - pipeline_environment

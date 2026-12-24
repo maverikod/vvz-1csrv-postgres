@@ -371,6 +371,26 @@ laws:
     to the `tester` stage. The `coder` stage NEVER edits a check; a check weakened by the hand
     that made it pass is self-acceptance. A check that cannot be shown RED on the broken behaviour
     and GREEN on the fixed one measures the wrong quantity; do not add a separate model review.
+  fleet_lines: >-
+    [APPLIES AFTER THIS CARD IS EVENT-SELECTED: any build, deploy, registration, lease, endpoint
+    setting, `mcp-proxy-adapter` dependency or call through an MCP Proxy, in every project]
+    THE FLEET RUNS ON TWO LINES, divided by the major version of `mcp-proxy-adapter` (user,
+    2026-12-24). NEW LINE — adapter `>= 12.0.0` — is the ONLY line that is developed, built,
+    deployed, registered, leased and tested. Its MCP Proxy is `mcp-proxy-next`: port 3014 (mTLS) on
+    the host of `root@192.168.254.26`, `https://mcp-proxy-next:3014` inside the network
+    `smart-assistant`. Its lease manager is ai-devlease (proxy id `ai-devlease`): port 8014 (mTLS)
+    on the same host, `https://ai-devlease-tmp-8013:8013` inside the network. OLD LINE — adapter
+    below 12, MCP Proxy `mcp-proxy`, port 3004 — is FROZEN: it is no longer developed and keeps
+    running only because the AI Logger, the Plan Manager and the Code Analysis Server work on it. On the old
+    line there is NO build, deploy, DEV installation, new registration or lease; its lease manager
+    `ai-devlease:8013` is stopped for good and is never addressed or started, and no project stops,
+    restarts, changes or removes a container of the old line. The WORK of `logger_exchange` — AI
+    Logger, Plan Manager, doc-store, Code Analysis Server — is still called through the old proxy
+    `mcp-proxy` until the user orders otherwise; this is work traffic, never a target under test.
+    A project that uses the adapter declares `mcp-proxy-adapter >= 12.0.0` and moves to it before
+    its next build; `build.sh` refuses a resolved adapter below 12 before anything is built. A
+    fleet service that has no DEV installation on the new line yet is a RED blocker reported with
+    evidence, never a reason to use the old line. See `ops/delivery.yaml` `fleet_lines`.
   deployment_block_lifecycle: >-
     [APPLIES AFTER THIS CARD IS EVENT-SELECTED: before EVERY DEV build, after DEV/production
     results, and before delivery with variables.dev_prod true] The working branches are `local`

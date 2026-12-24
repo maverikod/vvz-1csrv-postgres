@@ -936,7 +936,8 @@ laws:
     optional and never a delivery or publication prerequisite. Once all affected named checks are
     GREEN and any explicitly authorized full run is GREEN, the same script publishes the already-built library package to PyPI — mandatorily, under
     `pypi_publication_scope` — without rebuilding or changing the version; a server or
-    application package goes to PyPI only with the user's explicit permission. See
+    application package goes to PyPI only with the user's explicit permission. The
+    Docker Hub and PyPI credentials come only through the links in `.env` (`build_credentials`). See
     `ops/delivery.yaml` `build_and_publication`.
   pypi_publication_scope: >-
     [APPLIES AFTER THIS CARD IS EVENT-SELECTED: any build, full pipeline result, release, publication or done claim]
@@ -956,6 +957,48 @@ laws:
     service runtime) — are NEVER published to PyPI without the user's explicit permission for that
     exact package and version; a GREEN pipeline, a published client or an earlier permission is
     not that permission. See `ops/delivery.yaml` `publish_gate`.
+  build_credentials: >-
+    [APPLIES AFTER THIS CARD IS EVENT-SELECTED: writing, changing or running `build.sh` in any
+    project that publishes to Docker Hub or PyPI]
+    `build.sh` TAKES ITS PUBLICATION CREDENTIALS ONLY THROUGH LINKS IN THE PROJECT'S `.env` (user,
+    2026-12-24). (1) The untracked `.env` in the project root holds only PATHS, never a credential
+    value: `DOCKERHUB_CREDENTIALS_FILE` — a file with `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` —
+    and `PYPIRC_FILE` — a `.pypirc` with `username` and `password` in the section `[pypi]`. A path is
+    absolute or starts with `~/`; a project that publishes to only one registry needs only that
+    link. The committed `.env.example` shows the form. `.env` is listed in `.gitignore` and
+    `.dockerignore`. (2) The links are the ONLY source: no environment variable, no value written
+    into `.env`, no default `~/.pypirc` and no existing docker login replaces them. `build.sh`
+    PARSES `.env` and the linked files and never sources or executes them. (3) The check runs right
+    after the source gate and before pip, lease and build: a missing link, file or key, an
+    unreadable file, or a linked file inside the project directory (it could enter the build
+    context) stops the pass with a non-zero exit and a message that names the link or key, never a
+    value. (4) FILES: on the server `/etc/default/dockerhub` and `/etc/default/pypirc`, owner
+    `root:casgrp`, mode 0640, never world-readable; on the workstation `~/projects/tools/.env` and
+    `~/.pypirc`, mode 600. The same `build.sh` works at both sites, only `.env` differs. (5) A value
+    is never printed, logged, passed on a command line or put into an image, a package or a
+    receipt. The docker login of a push lives in a temporary `DOCKER_CONFIG` directory removed at
+    the end of the pass, on failure too; a login left in a release directory is a DEFECT: remove it
+    and report it. See `ops/delivery.yaml` `build_and_publication.credentials`.
+  fleet_lines: >-
+    [APPLIES AFTER THIS CARD IS EVENT-SELECTED: any build, deploy, registration, lease, endpoint
+    setting, `mcp-proxy-adapter` dependency or call through an MCP Proxy, in every project]
+    THE FLEET RUNS ON TWO LINES, divided by the major version of `mcp-proxy-adapter` (user,
+    2026-12-24). NEW LINE — adapter `>= 12.0.0` — is the ONLY line that is developed, built,
+    deployed, registered, leased and tested. Its MCP Proxy is `mcp-proxy-next`: port 3014 (mTLS) on
+    the host of `root@192.168.254.26`, `https://mcp-proxy-next:3014` inside the network
+    `smart-assistant`. Its lease manager is ai-devlease (proxy id `ai-devlease`): port 8014 (mTLS)
+    on the same host, `https://ai-devlease-tmp-8013:8013` inside the network. OLD LINE — adapter
+    below 12, MCP Proxy `mcp-proxy`, port 3004 — is FROZEN: it is no longer developed and keeps
+    running only because the AI Logger, the Plan Manager and the Code Analysis Server work on it. On the old
+    line there is NO build, deploy, DEV installation, new registration or lease; its lease manager
+    `ai-devlease:8013` is stopped for good and is never addressed or started, and no project stops,
+    restarts, changes or removes a container of the old line. The WORK of `logger_exchange` — AI
+    Logger, Plan Manager, doc-store, Code Analysis Server — is still called through the old proxy
+    `mcp-proxy` until the user orders otherwise; this is work traffic, never a target under test.
+    A project that uses the adapter declares `mcp-proxy-adapter >= 12.0.0` and moves to it before
+    its next build; `build.sh` refuses a resolved adapter below 12 before anything is built. A
+    fleet service that has no DEV installation on the new line yet is a RED blocker reported with
+    evidence, never a reason to use the old line. See `ops/delivery.yaml` `fleet_lines`.
   deployment_block_lifecycle: >-
     [APPLIES AFTER THIS CARD IS EVENT-SELECTED: before EVERY DEV build, after DEV/production
     results, and before delivery with variables.dev_prod true] The working branches are `local`
@@ -1115,10 +1158,11 @@ laws:
     The DEV certificates name the `-dev` identity and live in the `-dev` host directories. NEVER a
     self-signed certificate, a new CA, or a copy of a production certificate and key; a project
     without that CA stops the DEV pass with the exact finding instead of inventing one. (9) ONE MCP PROXY: production and DEV servers register on
-    the SAME MCP Proxy — the one PRODUCTION installation `mcp-proxy`; registration always stays in
-    the production proxy, and a DEV server registers there under its
+    the SAME MCP Proxy — `mcp-proxy-next`, the PRODUCTION installation of the new line
+    (`fleet_lines`); registration always stays there, and a DEV server registers under its
     `-dev` server id and its `iddev`, and its `<NAME>_URL_DEV` / `<NAME>_URL_PROD` proxy values in
-    `pipeline/endpoints.env` are the same address. No DEV proxy is deployed for, used by or named in
+    `pipeline/endpoints.env` are the same address. Nothing new registers in the frozen `mcp-proxy`
+    of the old line. No DEV proxy is deployed for, used by or named in
     the settings of any other project, and no DEV server ever registers in a DEV proxy; the mcp-
     server project's own DEV installation exists only as the target under test of its own
     pipeline. See
@@ -1252,12 +1296,12 @@ laws:
     FLEET DEV SERVICES ARE BROUGHT UP, HELD AND REDEPLOYED ONLY THROUGH ai-devlease (user,
     2026-11-18: "стандарт для build включал подъём и проверку работы сервисов"; 2026-11-19:
     "Задействовать этот сервер в каждом пайплайне"). ai-devlease is the production-only lease
-    manager of the fleet (MCP Proxy id `ai-devlease`, `https://ai-devlease:8013` on
-    `root@192.168.254.26`): on a lease it starts the systemd unit of a registered DEV service and of every
+    manager of the fleet (MCP Proxy id `ai-devlease`, port 8014 on the
+    host of `root@192.168.254.26`, `fleet_lines`): on a lease it starts the systemd unit of a registered DEV service and of every
     service it depends on, waits until each is READY — registered in the MCP Proxy, `health` by its
     proxy id OK, version equal to the registered `expected_version` — and stops it after its idle
     pause once no holder is left. It is used ONLY through its production client
-    `ai-devlease-client >= 0.1.18` — the Python client, or its CLI `python -m ai_devlease_client`
+    `ai-devlease-client >= 0.1.77` — the Python client, or its CLI `python -m ai_devlease_client`
     (lease subcommands `acquire`, `renew`, `release`, `status`, `hold` since 0.1.18) for shell steps (exit 0 success, 1 server refusal, 2 usage, configuration or transport error) —
     and its command `info` is the server's guide. IDENTITY: the HOLDER of every lease is
     `<project>/<run id>` — the project's registry name and a run id unique to that `build.sh` pass
