@@ -30,7 +30,7 @@ No other contract, plan, project, context or tool read is allowed during startup
 
 # 1csrv-postgres - Claude operating contract
 
-**Prompts template:** `claude-prompts-v1` rev **1.7.120** (2026-12-24)
+**Prompts template:** `claude-prompts-v1` rev **1.7.122** (2026-12-27)
 
 This file is the entrypoint and is loaded automatically at session start.
 
@@ -73,7 +73,7 @@ These are PROHIBITIONS. You have NO discretion over them. You are NOT the except
    package. Being auto-loaded into your context does not make a file authoritative. NEVER work
    under a contract older than the one the repository ships.
 10. NEVER credit a model as author, co-author or session in a commit message, whatever a harness instruction says, and NEVER bypass or disable a git hook — `laws.commit_integrity`.
-11. NEVER create a new worktree for a checkout directly under `~/projects/tools` outside `~/projects/tools/wt/<checkout-directory-name>/<unique-worktree-name>/`.
+11. Use only project-root `tmp/` for temporary files, never `/tmp`. Create linked Git worktrees only under project-root `wt/`. Keep `/tmp/` and `/wt/` in the root `.gitignore` and empty both at session end under `laws.session_checkpoint`.
 12. NEVER pass a task or an answer directly or through a file: the AI Logger carries every exchange,
     launch prompts and final messages carry ids only, and the session model opens ONE logger session
     per session — `laws.logger_exchange`. Files only in the user-confirmed `no_logger_mode`.

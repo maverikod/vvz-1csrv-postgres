@@ -1,5 +1,5 @@
 # 1csrv-postgres — common laws for every role stage
-template_version: v1.7.120
+template_version: v1.7.122
 startup_contract:
   required_reads: [this file, triggers.yaml]
   exact_scope: >-
@@ -56,7 +56,7 @@ stage_model:
     conscience: exceptional user-requested holistic risk report after pipeline evidence; never a bulk step checker and never code acceptance
 
 subagent_policy:
-  default: "Dispatch every substantive unit to an agent. Start at the cheapest tier that is plausibly capable at the edge of its ability. Every modifying agent uses its own LOCAL git worktree and branch; read-only agents use the authoritative work site. For a checkout directly under `~/projects/tools`, every NEW worktree goes under `~/projects/tools/wt/<checkout-directory-name>/<unique-worktree-name>/`. No agent pushes or synchronises sites unless the user explicitly commands that operation or `laws.two_site_sync` assigns the exchange to that unit, or the automatic dev_prod production pass assigns its main merge/push after targeted DEV GREEN and final project-wide synchronization after production GREEN (laws.deployment_block_lifecycle)."
+  default: "Dispatch every substantive unit to an agent. Start at the cheapest tier that is plausibly capable at the edge of its ability. Every modifying agent uses its own LOCAL git worktree and branch; read-only agents use the authoritative work site. New worktrees belong under project-root `wt/`. Use project-root `tmp/` for scratch. Keep both Git-ignored. No agent pushes or synchronises sites unless the user explicitly commands that operation or `laws.two_site_sync` assigns the exchange to that unit, or the automatic dev_prod production pass assigns its main merge/push after targeted DEV GREEN and final project-wide synchronization after production GREEN (laws.deployment_block_lifecycle)."
   model_tier: >-
     Every launch names its model and reasoning effort per `ops/model-selection.yaml`. Do not ask a
     model to verify another model before the mapped real pipeline command has produced RED. A

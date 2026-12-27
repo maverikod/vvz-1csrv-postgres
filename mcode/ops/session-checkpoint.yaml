@@ -1,6 +1,6 @@
 # 1csrv-postgres — session continuity in the production Plan Manager (Formforge)
 # EVENT-SELECTED OPERATION CARD. Only roles/triggers.yaml selects this file.
-template_version: v1.7.120
+template_version: v1.7.122
 purpose: A different model or provider must be able to continue without the previous conversation.
 authority:
   - This card is loaded only by the current session_started, session_resumed or before_session_end event; agent continuation then selects resume_saved_agents.
@@ -35,7 +35,7 @@ save_sequence:
   - Collect content from existing user instructions, state and agent exchanges. Ask active agents for a concise handoff when available without restarting them or granting extra scope; record unavailable agent context as unresolved.
   - Save done, stages and plans together with changed_by identifying the executing model truthfully. A dry run can validate a large record but does not persist it.
   - Read project_checkpoint_get again; compare all saved lists and ids, verify persistence and report checkpoint_id/project UUID. A local file, TODO, dry run or promise is not a saved checkpoint.
-  - Then, with no further command, perform after_save_integration below: commit, merge ALL branches and worktrees (resolving resolvable conflicts of finished work), remove every linked worktree, synchronize all project repositories, re-save and read back.
+  - Then, with no further command, perform after_save_integration below: commit, merge ALL branches and worktrees (resolving resolvable conflicts of finished work), remove every linked worktree, synchronize all project repositories, run session_end_storage at actual session end, re-save and read back.
   - On service failure report the exact error and checkpoint as unsaved, preserve a project-local fallback, and register an actual service defect immediately under the service-bug rule; retry submission at first availability. Never report persistence without successful readback.
 after_save_integration:
   rule: "user, 2026-12-03: «после сохранения контрольной точки ВСЕГДА делать коммиты, сливать ветки и деревья, если нет конфликтов между ними. Деревья ВСЕГДА удалять. И синхронизировать ВСЕ репо проекта»; merge scope, user 2026-12-03: «все. Если есть конфликты и задачи недовыполнены — не сливать. Если конфликты разрешимы или нет — сливать все». MANDATORY after EVERY verified checkpoint save of before_session_end, with no further command; it is the standing authorization for exactly these commits, merges, worktree removals and pushes."
@@ -45,7 +45,17 @@ after_save_integration:
     - "MERGE ALL: merge every project branch and every worktree branch into the mode's working branch (`local` or `cas`), finished and unfinished work alike; a merge without conflicts is completed. On a conflict: when the branch's task is UNFINISHED, abort that merge, keep the branch with its commits and record it in the checkpoint as unmerged with its conflicting paths and the unfinished task; when the task is finished and the conflict is resolvable keeping both sides' intent, resolve it (coder agent, see owner), commit the merge and record the resolved paths so the next DEV build runs their affected named checks; a conflict that cannot be resolved without an owner decision is aborted and recorded the same way; never merge `release/*` branches or tags into it, never rewrite history"
     - "REMOVE: remove EVERY linked worktree of the project after its commit, merged or not — its branch keeps the commits; use `git worktree remove` without force: a refusal for uncommitted content returns to COMMIT; a worktree locked with `git worktree lock` by a live process of another session is left and recorded with its owner"
     - "SYNCHRONIZE ALL project repositories — local, GitHub and the CAS copy where registered — for `main`, the working branch and every remaining project branch: push without force, fast-forward the other sites, prove equal commits and trees and zero ahead/behind; a non-fast-forward, hook refusal or failed push is recorded with the exact command and error and is never forced; under `variables.repo_sync: github_only` this step is ONLY commit and GitHub push from the server's leading `cas`, with no local repository synchronization (`laws.github_only_sync`)"
-    - "RE-SAVE the checkpoint with the resulting state — merged and unmerged branches, commits and trees, removed worktrees, synchronization proof, launch capsules pointing at branch + commit instead of a removed worktree path — and verify it by readback"
+    - "CLEAN project-root tmp/ and wt/ at actual session end using session_end_storage, on the local and CAS project sites"
+    - "RE-SAVE the checkpoint with the resulting state — merged and unmerged branches, commits and trees, removed worktrees, synchronization and storage cleanup proof, launch capsules pointing at branch + commit instead of a removed worktree path — and verify it by readback"
+session_end_storage:
+  event: before_session_end on actual session closure, including an explicit session-end request
+  scope: Empty project-root tmp/ and wt/ at every existing project site, local and registered CAS. This storage cleanup step is only for actual session closure.
+  order:
+    - Stop or await this session's writers and preserve evidence, private files and inputs needed for resumption in durable project locations. Update checkpoint references before discarding temporary copies.
+    - Inventory linked trees by Git registration, including trees in the old location. Complete the commit, merge and normal non-force removal steps before touching wt/. On CAS use worktree_list and worktree_remove; on the local site use Git worktree commands.
+    - Verify the specific project root and the root .gitignore entries /tmp/ and /wt/. Confirm neither path contains tracked files, active writers, a mounted directory, an unrelated repository or a referenced worktree. Remove all remaining entries within tmp/ and wt/, including hidden files, without following symlinks. A missing directory counts as empty. Never delete a mount point or traverse a symlinked root.
+    - On CAS use the registered project UUID and the project-scoped Git capability in ops/cas-tools.yaml. Verify the cleanup against filesystem or Git worktree results for the actual project, not index-only search. Local and CAS verification are recorded separately.
+    - Record per-site empty/missing results and any precise blocker in the final checkpoint. If a live, locked or unpreserved worktree remains, preserve it and mark cleanup for that site incomplete. Report exact failed command and error, without claiming complete cleanup.
 session_start:
   event: session_started
   name: При начале сеанса

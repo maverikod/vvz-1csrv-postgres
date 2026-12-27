@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import re
 import sys
-import tempfile
 from uuid import UUID
 
 
@@ -142,12 +141,24 @@ def handle(root, event, state):
 
 def main():
     event = json.load(sys.stdin)
+    if event.get("agent_id"):
+        return
     root = Path(os.environ["QWEN_PROJECT_DIR"]).resolve()
-    runtime = Path(tempfile.gettempdir()) / f"qwen-startup-gate-{os.getuid()}"
+    scratch = root / "tmp"
+    if scratch.is_symlink():
+        raise ValueError(f"unsafe project tmp directory: {scratch}")
+    runtime = scratch / "qwen-startup-gate"
+    ending = event["hook_event_name"] == "SessionEnd"
+    if ending and not runtime.exists() and not runtime.is_symlink():
+        return
+    scratch.mkdir(exist_ok=True)
     runtime.mkdir(mode=0o700, exist_ok=True)
     if runtime.is_symlink() or runtime.stat().st_uid != os.getuid() or runtime.stat().st_mode & 0o077:
         raise ValueError(f"unsafe Qwen startup state directory: {runtime}")
     key = hashlib.sha256(f"{root}\0{event['session_id']}".encode()).hexdigest()
+    if ending:
+        (runtime / key).unlink(missing_ok=True)
+        return
     fd = os.open(runtime / key, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "r+", encoding="utf-8") as state_file:
         fcntl.flock(state_file.fileno(), fcntl.LOCK_EX)

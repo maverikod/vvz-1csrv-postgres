@@ -7,7 +7,7 @@
 # read from fresh command-specific `help` is unavailable, and inventing a command name is a
 # defect, not an attempt.
 
-template_version: v1.7.120
+template_version: v1.7.122
 
 purpose: >-
   The Code Analysis Server is the authoritative surface for the registered server-side project:
@@ -289,6 +289,16 @@ blocks:
     branches: [git_branch_create, git_branch_checkout, git_branch_delete, git_branch_fetch, git_branch_pull, git_branch_push, git_branch_track_remote, git_branch_set_upstream, git_branch_unset_upstream]
     remotes: [git_fetch, git_pull, git_pull_safe, git_push, git_remote_add, git_remote_set_url, git_remote_remove, git_remote_rename, git_remote_branch_list, git_remote_branch_compare, git_remote_branch_track, git_remote_branch_prune]
     diagnose: [git_repo_doctor, git_repo_permissions_check, git_repo_lock_cleanup]
+    worktrees: [worktree_list, worktree_status, worktree_ensure, worktree_remove]
+    session_end_storage: >-
+      Use these only for the registered project. List trees and retain affected refs before normal
+      removal; use no force. For residual project scratch, first inspect a path-limited git_clean
+      preview with paths ["tmp/", "wt/"], dry_run true, directories true and ignored only.
+      After the ownership and preservation checks in ops/session-checkpoint.yaml, use the same
+      literal paths with dry_run false and confirm true, and repeat the read-only preview and
+      worktree list. A skipped repository, unmatched path or output too weak to prove emptiness
+      is an incomplete cleanup. Never run git_clean without explicit project-relative paths and
+      never use it to remove a registered worktree.
     call_shapes:
       note: >-
         exact parameter shapes of the sync calls, taken from live `help` on 2026-11-07. git_fetch,

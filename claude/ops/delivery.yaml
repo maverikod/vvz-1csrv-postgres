@@ -242,7 +242,7 @@ dev_prod:
     - the dev database is a separate database in a separate container under the same port and naming rules — never a schema, prefix or table set inside the production one
     - "database and role names take `-dev` too, quoted where the engine requires it (`\"<db>-dev\"`); never `_dev`"
   names_and_directories:
-    - "every DEV name = production name + `-dev`: container, systemd unit, settings file `/etc/default/<svc>-dev`, volume, network alias, Docker Hub tag `<version>-dev`, client distribution `<client>-dev`; on the new line the DEV container name and network alias additionally end with `-tmp-<port>` (`fleet_lines.new_line.dev_container`)"
+    - "every DEV name = production name + `-dev`: container, systemd unit, settings file `/etc/default/<svc>-dev`, volume, network alias, Docker Hub tag `<version>-dev`, client distribution `<client>-dev`; containers and network aliases use the base name for PROD and the final `-dev` suffix for DEV (`fleet_lines.new_line.dev_container`)"
     - "DEV has its own Debian package `<svc>-docker-dev`, installed beside `<svc>-docker`; never the production package with another configuration"
     - "PRODUCTION carries NO `-dev` anywhere: package `<svc>-docker`, container, unit, `/etc/default/<svc>`, `/etc/<svc>`, `/var/lib/<svc>`, `/var/log/<svc>`, `/opt/<svc>`, production ports, database and certificates, with settings pointing at the production fleet services"
     - "EVERY host directory of DEV carries the suffix on the component that names the service: `/etc/<svc>` -> `/etc/<svc>-dev`, `/var/lib/<svc>` -> `/var/lib/<svc>-dev` (mounted database data included), `/var/log/<svc>` -> `/var/log/<svc>-dev`, `/opt/<svc>` -> `/opt/<svc>-dev`; DEV never reads or writes a production directory"
@@ -266,11 +266,11 @@ fleet_lines:
   new_line:
     use: the ONLY line that is developed, built, deployed, registered, leased and tested
     mcp_proxy: "server id and container `mcp-proxy-next`; port 3014 (mTLS) on the host of `root@192.168.254.26`; inside the network `smart-assistant` `https://mcp-proxy-next:3014`"
-    lease_manager: "proxy id `ai-devlease`, container `ai-devlease-tmp-8013`; port 8014 (mTLS) on the host of `root@192.168.254.26`; inside the network `https://ai-devlease-tmp-8013:8013`; its registry is its own: a service known only to the old server registers again"
-    dev_container: "the container name ends with `-tmp-<port>` (the old port of the service), e.g. `embed-dev-tmp-28011`; the container exists on the host, is in the network `smart-assistant`, its server certificate names the container; server id `<id>-dev` and `iddev` stay as they are"
+    lease_manager: "The production lease manager uses proxy id and container name `ai-devlease`. It uses mTLS on port 8014 of `root@192.168.254.26`. After the rename, the URL inside the Docker network is `https://ai-devlease:8013`. Services known only to the old server register again with this lease manager."
+    dev_container: "name containers and network aliases `<service>` in PROD and `<service>-dev` in DEV, e.g. `embed` and `embed-dev`. The `-tmp*` suffix is retired. Match the certificate hostname, service URL and lease registration to the actual container name in `smart-assistant`. Keep the server id `<id>-dev` and `iddev` for DEV"
     lease_registration: "`register_service` with `unit` = `<container name>.service`, `containers` = that one container, `proxy_id` = its server id, `server_url` = `https://<container name>:<port>`; no systemd unit is needed, ai-devlease starts and stops the container itself"
   old_line:
-    state: "FROZEN — MCP Proxy `mcp-proxy`, port 3004; running only for the AI Logger, the Plan Manager and the Code Analysis Server; its lease manager `ai-devlease:8013` is stopped for good"
+    state: "FROZEN — MCP Proxy `mcp-proxy`, port 3004; running only for the AI Logger, the Plan Manager and the Code Analysis Server; its former lease manager stays stopped"
     forbidden: "build, deploy, DEV installation, new registration, lease; stopping, restarting, changing or removing its containers"
     work_calls: "`logger_exchange` still reaches the AI Logger, Plan Manager, doc-store and Code Analysis Server through `mcp-proxy`"
   build_gate: "a project that uses the adapter declares `mcp-proxy-adapter >= 12.0.0`; build.sh refuses a resolved adapter below 12 before anything is built"

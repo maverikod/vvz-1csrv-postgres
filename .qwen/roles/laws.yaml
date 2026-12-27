@@ -86,7 +86,8 @@ laws:
     of finished work is resolved and merged; a conflicting branch of an UNFINISHED task, or a conflict
     that needs an owner decision, is aborted and recorded),
     removes EVERY linked worktree without force, synchronizes ALL project repositories (local,
-    GitHub, CAS) with ref/tree proof, then re-saves and reads back the checkpoint. See
+    GitHub, CAS) with ref/tree proof, empties project-root `tmp/` and `wt/` locally and on CAS at
+    actual session end, then re-saves and reads back the checkpoint. See
     ops/session-checkpoint.yaml (`after_save_integration`) and ops/agent-resume.yaml.
   orchestrator_trigger_preflight: >-
     [APPLIES AFTER THIS CARD IS EVENT-SELECTED: before the orchestrator's first action after the entrypoint] The startup read set is
@@ -549,15 +550,16 @@ laws:
     after the exchange. When CAS cannot answer, the return states the exact error: under `local`
     the unit continues on local tools, under `cas` it stops (`cas_mode`).
   worktree_location: >-
-    [APPLIES AFTER THIS CARD IS EVENT-SELECTED: before any `git worktree add` for a local checkout
-    directly under `~/projects/tools`] Create every NEW worktree under
-    `~/projects/tools/wt/<checkout-directory-name>/<unique-worktree-name>/`, where the middle
-    component is the actual directory name of that repository's authoritative local checkout,
-    not its registry alias. Create the parent directories if needed and choose a path that does
-    not already exist. Never create a new worktree directly in `~/projects/tools/`, inside the
-    authoritative checkout, or in another project's worktree directory. The dedicated directory
-    is project-owned worktree storage for `project_boundary`, not a separate project. This rule
-    does not authorize moving, deleting or pruning existing worktrees.
+    [APPLIES AFTER THIS CARD IS EVENT-SELECTED: before allocating project scratch or creating a worktree]
+    In each authoritative checkout, local and CAS, use project-root `tmp/` for all scratch and
+    set tool temporary directories there. Never use system `/tmp` or fall back to it. Create every
+    new linked Git worktree under project-root `wt/<unique-worktree-name>/`. Keep root-anchored
+    `/tmp/` and `/wt/` rules in the project's `.gitignore`; before creating either path verify
+    the exclusion matches and no existing entries under it are Git-tracked. Correct a missing
+    ignore rule in the project through the applicable edit path. Verify the real project root
+    and do not follow a symlink or mount out of it. On CAS use the project-scoped Git/worktree
+    command and verify its returned path; if it cannot target project-root `wt/`, report the
+    capability gap before creation. Existing worktrees go through normal session-end disposition.
   parallel_agent_isolation: >-
     [APPLIES AFTER THIS CARD IS EVENT-SELECTED: launching more than one agent that may modify the repository at the same time]
     MUST: give each parallel writing agent its own LOCAL git worktree at `worktree_location`
@@ -987,11 +989,13 @@ laws:
     deployed, registered, leased and tested. Its MCP Proxy is `mcp-proxy-next`: port 3014 (mTLS) on
     the host of `root@192.168.254.26`, `https://mcp-proxy-next:3014` inside the network
     `smart-assistant`. Its lease manager is ai-devlease (proxy id `ai-devlease`): port 8014 (mTLS)
-    on the same host, `https://ai-devlease-tmp-8013:8013` inside the network. OLD LINE — adapter
+    on the same host, `https://ai-devlease:8013` inside the network after the container rename.
+    Name PROD containers `<service>` and DEV containers `<service>-dev`; use the same names for
+    network aliases. The `-tmp*` suffix is retired. OLD LINE — adapter
     below 12, MCP Proxy `mcp-proxy`, port 3004 — is FROZEN: it is no longer developed and keeps
     running only because the AI Logger, the Plan Manager and the Code Analysis Server work on it. On the old
-    line there is NO build, deploy, DEV installation, new registration or lease; its lease manager
-    `ai-devlease:8013` is stopped for good and is never addressed or started, and no project stops,
+    line there is NO build, deploy, DEV installation, new registration or lease; its former lease
+    manager stays stopped, and no project stops,
     restarts, changes or removes a container of the old line. The WORK of `logger_exchange` — AI
     Logger, Plan Manager, doc-store, Code Analysis Server — is still called through the old proxy
     `mcp-proxy` until the user orders otherwise; this is work traffic, never a target under test.
