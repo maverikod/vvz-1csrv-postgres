@@ -1,11 +1,12 @@
 # 1csrv-postgres — AI Logger exchange card for Claude
 # EVENT-SELECTED OPERATION CARD. Only `roles/triggers.yaml` selects this file.
-template_version: v1.7.126
+template_version: v1.7.127
 # Read by EVERY launched agent — every `dispatch_*` event lists it — and by the orchestrator through
 # `agent_dispatch`. It is complete on its own: a role that reads no law excerpt needs nothing else to
 # take its task from the logger and to answer through it. `laws.logger_exchange` points here.
 
 absolute_prohibitions:
+  - NEVER show the text of a password, a hash, a token, a key or anything of that kind (`laws.secrets_never_shown`), and NEVER launch an agent whose prompt and task lack `mandatory_line` verbatim; an agent that received none is still bound by it.
   - NEVER answer in your final message with anything but the return lines of `agent.final_message`. The answer goes into the logger.
   - NEVER pass a task or an answer through a file unless the user has enabled `no_logger_mode` — no task-prompt file, no answer file, no report file, no scratch copy, nothing in a log directory. An unavailable logger does not enable that mode; only the user's confirmation does.
   - NEVER open, close or replace a logger session unless you are the session model; use the `logger_session` your launch prompt names, and pass that same id to every unit you launch.
@@ -64,17 +65,21 @@ session:
     Every task message, every launch prompt, every answer and every child dispatch of the session
     uses that one `session_id`. No agent opens, closes or reopens a session.
 
+# User, 2027-01-01: MANDATORY in the prompt of EVERY agent, in every mode, runtime and launch form.
+mandatory_line: >-
+  HARD BAN: NEVER show the text of a password, a hash, a token, a key or anything of that kind in any message, log, file or command output; commit and file checksums go only into machine evidence, never to the user.
+
 task:
   writer: the unit that launches — the orchestrator, or planner_g / planner_t for its direct children
   message: >-
-    The complete task prompt — its read-first list (the event's `agent_reads`), the role's envelope,
+    The complete task prompt — `mandatory_line` verbatim as its first line, then its read-first list (the event's `agent_reads`), the role's envelope,
     the checklist where the contract requires one, and the unit-specific text — is ONE logger
     `append_message {session_id, text, sender_kind: model, sender_identity: <own role>,
     receiver_kind: model, receiver_identity: <role>-<NN>-<slug>, attributes: {message_type: task,
     role, model_tier}}`. Keep the returned `message_id`. A repeated dispatch of the same unit is a
     new task message naming the previous answer in `relations` as `{to_message_id, kind: influence}`.
   launch_prompt: >-
-    Exactly three lines and nothing else:
+    Exactly four lines and nothing else, the last one being `mandatory_line` verbatim:
     `logger_session: <session_id>`, `task_message: <message_id>`,
     `read first: claude/ops/logger-exchange.yaml`. The Claude agent `model` argument is set
     on the launch as the dispatch event names it.
@@ -143,7 +148,8 @@ no_logger_mode:
   exchange: >-
     Only while the user has enabled it: the launcher writes the task to
     `.claude-agent-prompts/<YYYY-MM-DD>-<block>/NN-<role>-<slug>.md` in the project checkout and
-    launches with exactly `task_file: <path>` and `read first: claude/ops/logger-exchange.yaml`;
+    launches with exactly `task_file: <path>`, `read first: claude/ops/logger-exchange.yaml` and `mandatory_line`, which the
+    file also carries as its first line;
     the agent reads that file as its task, writes its whole answer beside it as
     `<prompt-name>.answer.md`, and its final message is the return lines with `logger: OFF <answer
     path>` in place of the logger id. Researcher reports still go to the Plan Manager.

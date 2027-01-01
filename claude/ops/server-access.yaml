@@ -1,6 +1,6 @@
 # 1csrv-postgres — access to the fleet servers through the MCP Proxy
 # EVENT-SELECTED OPERATION CARD. Only `roles/triggers.yaml` selects this file.
-template_version: v1.7.126
+template_version: v1.7.127
 
 proxies:
   main: {server_id: mcp-proxy-next, uuid: da56f1e7-905d-4b5d-9ea8-ce1288f31729, mcp_port: 3015, api_port: 3014}

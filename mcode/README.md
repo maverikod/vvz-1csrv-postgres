@@ -1,9 +1,9 @@
 # 1csrv-postgres MiniMax Code prompt package
 
 `../MCODE.md` is the entrypoint. This directory contains the project-bound
-MiniMax Code contract bundle generated from `templates/mcode/v1.7.126` by `scripts/bind_bundles.py`.
+MiniMax Code contract bundle generated from `templates/mcode/v1.7.127` by `scripts/bind_bundles.py`.
 
-Package version: `v1.7.126`
+Package version: `v1.7.127`
 
 ## Layout
 

@@ -51,6 +51,7 @@ roles:
     - deployed_pipeline_green_is_done
     - exact_failure_reporting
     - artifact_language
+    - secrets_never_shown
   coder:
     - branch_discipline
     - two_site_sync
@@ -137,3 +138,5 @@ roles:
     - project_matrix_todo_required
     - external_surface_change_requires_matrix_revision
     - external_api_change_pipeline_first
+    - project_messages
+    - user_communication

@@ -22,7 +22,7 @@ must_do:
   - open the one logger session of `common.startup_contract.logger_session` after the startup reads AND the session_started checkpoint read, and pass its id to every unit
   - outside plan authoring, write each task prompt with its checklist as one logger task message
     before launch and record its message id; during plan authoring, write only the one
-    step-specific task message; launch with the three-line prompt of `ops/logger-exchange.yaml`
+    step-specific task message; launch with the four-line prompt of `ops/logger-exchange.yaml`
   - compose every task prompt directly as that message, never in a file or a scratch copy, unless
     the user has enabled `no_logger_mode`; contract text goes by path per
     `laws.bounded_agent_prompt`, so the prompt holds only the envelope, the checklist and the

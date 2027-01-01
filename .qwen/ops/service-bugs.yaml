@@ -1,6 +1,6 @@
 # 1csrv-postgres — mandatory service-defect registration
 # EVENT-SELECTED OPERATION CARD. Only roles/triggers.yaml selects this file.
-template_version: v1.7.126
+template_version: v1.7.127
 
 requirement: >-
   On discovering an actual defect in ANY service being used, OWN or FOREIGN, the detecting
