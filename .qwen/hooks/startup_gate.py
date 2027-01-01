@@ -14,8 +14,10 @@ STARTUP_FILES = (
     ".qwen/roles/common.yaml",
     ".qwen/roles/triggers.yaml",
     ".qwen/ops/session-checkpoint.yaml",
+    ".qwen/ops/server-access.yaml",
 )
-PROXY_TOOL = "mcp__mcp-proxy__call_server"
+PROXY_TOOL = "mcp__proxy-next__call_server"
+LIST_TOOL = "mcp__proxy-next__list_servers"
 CHECKPOINT = "project_checkpoint_get"
 PILOT_APPROVAL = "Разрешаю проверку контрольной точки"
 RESET_EVENTS = {"SessionStart", "PostCompact", "SessionEnd"}
@@ -44,12 +46,24 @@ def checkpoint_admitted(event, uuid):
     name, args = event.get("tool_name"), event.get("tool_input", {})
     if name == "tool_call" and args.get("name") == PROXY_TOOL:
         name, args = PROXY_TOOL, args.get("arguments")
-    return name == PROXY_TOOL and args == {
+    if name != PROXY_TOOL or not isinstance(args, dict):
+        return False
+    copy_number = args.get("copy_number")
+    return type(copy_number) is int and copy_number > 0 and args == {
         "server_id": "ai-formforge",
-        "copy_number": 1,
+        "copy_number": copy_number,
         "command": CHECKPOINT,
         "params": {"project_uuid": uuid},
     }
+
+
+def lookup_admitted(event):
+    """The server is found by UUID, so the registry of the main proxy may be read first."""
+    name, args = event.get("tool_name"), event.get("tool_input", {})
+    if name == "tool_search":
+        return args in [{"query": f"select:{tools}"} for tools in (
+            PROXY_TOOL, LIST_TOOL, f"{LIST_TOOL},{PROXY_TOOL}", f"{PROXY_TOOL},{LIST_TOOL}")]
+    return name == LIST_TOOL or (name == "tool_call" and args.get("name") == LIST_TOOL)
 
 
 def texts(value):
@@ -72,7 +86,9 @@ def checkpoint_ok(response):
             continue
         if isinstance(result, dict) and result.get("success") is True:
             inner = result.get("result")
-            if isinstance(inner, dict) and inner.get("success") is True:
+            # Through mcp-proxy-next the service answers with the bare checkpoint object.
+            if isinstance(inner, dict) and (inner.get("success") is True if "success" in inner
+                                            else "checkpoint" in inner):
                 return True
     return False
 
@@ -130,7 +146,7 @@ def handle(root, event, state):
         if kind == "PreToolUse":
             deny(f"Для read-only проверки дождись явной фразы пользователя: «{PILOT_APPROVAL}».")
         return
-    if event.get("tool_name") == "tool_search" and event.get("tool_input") == {"query": f"select:{PROXY_TOOL}"}:
+    if lookup_admitted(event):
         return
     if checkpoint_admitted(event, project_uuid(root, pilot)):
         if kind == "PostToolUse" and checkpoint_ok(event.get("tool_response")):

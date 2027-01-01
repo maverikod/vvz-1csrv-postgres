@@ -7,7 +7,7 @@
 # read from fresh command-specific `help` is unavailable, and inventing a command name is a
 # defect, not an attempt.
 
-template_version: v1.7.122
+template_version: v1.7.125
 
 purpose: >-
   The Code Analysis Server is the authoritative surface for the registered server-side project:
@@ -17,12 +17,12 @@ purpose: >-
   sync. Either way, the blocks below are the admitted command set.
 
 call_shape:
-  proxy_tool: "the MCP Proxy `call_server` tool exactly as this session lists it — `mcp__codex_apps__mcp_proxy_call_server` where the Codex apps bridge registers it; never guess a tool name the session does not list"
+  proxy_tool: "the `call_server` tool of `mcp-proxy-next` exactly as this session lists it — `mcp__mcp_proxy_next__call_server` on the fleet workstation; never guess a tool name the session does not list"
   arguments: "server_id, copy_number, command, params"
   server_id: >-
-    the LIVE registry id from `list_servers` — a short or remembered name yields SERVER_NOT_FOUND,
-    and `copy_number` can change after a backend restart, so verify both rather than reusing them
-    from memory. It is ALWAYS the PRODUCTION Code Analysis Server, `code-analysis-server-vvz`, with
+    the LIVE label of the record whose UUID matches `ops/server-access.yaml` on `mcp-proxy-next`;
+    `server_id` and `copy_number` can change after a backend restart, so never reuse them from
+    memory. It is ALWAYS the PRODUCTION Code Analysis Server, `code-analysis-server-vvz`, with
     its database of the working projects, which indexes their DEV files — the working branch,
     never `main` (`laws.cas_index_is_dev`); `code-analysis-server-vvz-dev` (or any `-dev` entry) is
     never used for the work — only as the target under test of the code-analyzis project itself
@@ -420,7 +420,7 @@ errors:
     a parameter name or value the command does not accept. Read `help({cmdname})`, correct once,
     and escalate if the corrected call fails again.
   SERVER_NOT_FOUND: >-
-    wrong `server_id` or a stale `copy_number` — re-read `list_servers` instead of retrying.
+    wrong `server_id` or a stale `copy_number` — follow `ops/server-access.yaml` `on_failure`.
   BATCH_COMMAND_NOT_WHITELISTED: the command cannot be batched; issue it on its own.
   VENV_NOT_FOUND: the project venv is missing; report it rather than provisioning one silently.
   SESSION_NOT_FOUND: the session expired or was deleted; open a new one and retake the locks.

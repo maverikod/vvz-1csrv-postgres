@@ -591,8 +591,8 @@ laws:
     inside its `deploy_start`/`deploy_finish` window.
     (5) PRODUCTION AND EXCEPTIONS: ai-devlease leases DEV installations only. The production pass
     `build.sh --dev no`, a `PIPELINE_ENV=prod` run and the production installations the work is
-    registered in (`ailogger`, `ai-formforge`, `doc-store-vvz`, `code-analysis-server-vvz`, the one
-    `mcp-proxy`) take no lease; the production pass proves its deployed service directly —
+    registered in (`ailogger`, `ai-formforge`, `doc-store-vvz`, `code-analysis-server-vvz`,
+    `mcp-proxy-next`) take no lease; the production pass proves its deployed service directly —
     registration in the MCP Proxy, `health` by its production proxy id, version equal to the
     build — and a failure makes it exit non-zero. The production-only services `lmrs`,
     `onedrive-backup`, `ai-devlease` and `science-assistant` and every project with

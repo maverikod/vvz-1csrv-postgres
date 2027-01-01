@@ -1,6 +1,6 @@
 # 1csrv-postgres — AI Logger exchange card for Qwen
 # EVENT-SELECTED OPERATION CARD. Only `roles/triggers.yaml` selects this file.
-template_version: v1.7.122
+template_version: v1.7.125
 # Read by EVERY launched agent — every `dispatch_*` event lists it — and by the orchestrator through
 # `agent_dispatch`. It is complete on its own: a role that reads no law excerpt needs nothing else to
 # take its task from the logger and to answer through it. `laws.logger_exchange` points here.
@@ -23,8 +23,8 @@ purpose: >-
   answer message of this card: its result envelope goes into that message.
 
 call_shape:
-  proxy_tool: "the MCP Proxy `call_server` tool exactly as this session lists it — `mcp__proxy-lan__call_server` on the fleet workstation; load a deferred tool with ToolSearch `select:<name>` before the first call, and never guess a tool name the session does not list"
-  logger: "`server_id: ailogger`, `copy_number: 1`; on SERVER_NOT_FOUND re-read `list_servers` for the live PRODUCTION entry and its copy (`production_services.not_found`), never retry the same call; it is ALWAYS the PRODUCTION AI Logger — a DEV installation of the logger takes only DEV servers and the models they call and is never the exchange channel (`laws.dev_prod_instances`)"
+  proxy_tool: "the `call_server` tool of `mcp-proxy-next` exactly as this session lists it — `mcp__proxy-next__call_server` on the fleet workstation; load a deferred tool with ToolSearch `select:<name>` before the first call, and never guess a tool name the session does not list"
+  logger: "`server_id: ailogger` on `mcp-proxy-next`, the record and its `copy_number` verified by UUID (`ops/server-access.yaml`, which also owns failed calls); it is ALWAYS the PRODUCTION AI Logger — a DEV installation of the logger takes only DEV servers and the models they call and is never the exchange channel (`laws.dev_prod_instances`)"
   session_issuer: "the PRODUCTION Code Analysis Server — `code-analysis-server-vvz` (its live copy from `list_servers`), never `code-analysis-server-vvz-dev` or any other `-dev` entry; the logger opens no session whose id that server did not issue"
 
 production_services:
@@ -39,11 +39,11 @@ production_services:
     ai_logger: ailogger
     plan_manager: ai-formforge
     doc_store: doc-store-vvz
-    mcp_proxy: mcp-proxy   # port 3004, the frozen old line: carries ONLY this WORK; builds, registrations, leases and tests use `mcp-proxy-next`, port 3014 (`laws.fleet_lines`)
+    mcp_proxy: mcp-proxy-next   # the old `mcp-proxy` only for a server whose UUID is not registered here
     code_analysis: code-analysis-server-vvz   # indexes the DEV files: the working branch, never `main` (`laws.cas_index_is_dev`)
   not_found: >-
-    On SERVER_NOT_FOUND re-read `list_servers` and take the PRODUCTION entry of the same service
-    (its `copy_number` may change); when only a DEV entry is listed, STOP and report the exact
+    The ids above are labels; the server is found by UUID and a failed call is handled by
+    `ops/server-access.yaml`. When only a DEV entry is listed, STOP and report the exact
     listing — never fall back to DEV.
   dev_only_as_target: >-
     The DEV variant is used ONLY to test new capabilities and to run pipelines. A DEV id is called

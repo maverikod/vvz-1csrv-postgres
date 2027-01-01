@@ -1,0 +1,81 @@
+# 1csrv-postgres — access to the fleet servers through the MCP Proxy
+# EVENT-SELECTED OPERATION CARD. Only `roles/triggers.yaml` selects this file.
+template_version: v1.7.125
+
+proxies:
+  main: {server_id: mcp-proxy-next, uuid: da56f1e7-905d-4b5d-9ea8-ce1288f31729, mcp_port: 3015, api_port: 3014}
+  old: {server_id: mcp-proxy, mcp_port: 3005, api_port: 3004}
+  rule: >-
+    Every call to a fleet server goes through `mcp-proxy-next`. The old `mcp-proxy` is used ONLY for
+    a server whose UUID has no record in `mcp-proxy-next`. A record that is there but does not
+    answer is a service failure, not a reason to use the old proxy.
+  tools: the `list_servers`, `help` and `call_server` tools this session lists for the chosen proxy; the prefix depends on the runtime, never guess a tool name
+
+identity:
+  key: >-
+    The UUID identifies a server. `server_id` with `copy_number` is a readable label: it addresses
+    the call and names the server in reports, but it never proves which server answers.
+  check: MUST compare the `uuid` of the `list_servers` record with the expected UUID from `servers` below before calling it
+  unknown: >-
+    For a server missing from `servers` take the UUID from the registration settings of its own
+    project. A project id is not a substitute: several services register under another UUID. When
+    the UUID cannot be established, do not call by name alone; report the gap.
+  mismatch: >-
+    Same `server_id`, another UUID: this is not the expected server, do not call it. Same UUID,
+    another `server_id`: this is the expected server, call it by its current label and report the
+    changed name.
+
+before_access:
+  applies_after_event_selection: before the first call to a server in this session or assigned unit; later calls reuse the verified record until a call fails
+  steps:
+    - take the expected UUID of the PRODUCTION or DEV installation the work needs; the two never replace each other
+    - call `list_servers` on `mcp-proxy-next`, read every page and keep the records with that UUID
+    - no such record — do the same on the old `mcp-proxy`; none there either — stop and report both listings
+    - one record — call it by its `server_id` and `copy_number`
+    - several records with that UUID — call the one with the highest `copy_number`
+  at_session_start: >-
+    For `project_checkpoint_get` this lookup of the one Formforge UUID is the minimal identity
+    resolution admitted before the checkpoint; it is not broad discovery.
+
+on_failure:
+  applies_after_event_selection: SERVER_NOT_FOUND, SERVER_UNAVAILABLE, a timeout or a transport error
+  steps:
+    - read `list_servers` again and repeat the UUID check; the label or `copy_number` may have changed
+    - try the other records with the same UUID in descending `copy_number` until one answers, each once, then stay on the working one
+    - every record failed — stop, report each tried proxy, label, UUID and exact error, and follow `service_defect_detected`
+  not_a_failure: an answer with VALIDATION_ERROR, COMMAND_NOT_FOUND or another refusal from the server itself means the server works; correct the call, do not change the copy
+  writes: after a timeout of a writing command read the result back first; repeat it on another copy only when the write is proven absent
+
+# UUIDs read from the live registries on 2027-01-01. Labels are for reading only.
+# A legitimate change of a UUID is made here on the user's order, never by trusting the listing.
+servers:
+  production:
+    ai-formforge: 8820e595-8ed4-43f2-b9bf-c99f48054fa6
+    ailogger: 23eb44a4-0cdd-4087-bd1f-bdb77364e934
+    code-analysis-server-vvz: 5e8eb62e-2f57-42cd-8bbe-f2c266baec1c
+    doc-store-vvz: ff997eab-d809-4cb9-b805-9dff4df60c6d
+    ai-editor-server-vvz: 77b1ec82-48d6-4c4b-a17d-4f8a8c53b557
+    ai-devlease: 5abbf298-1eb7-4670-b4c6-7f36329c3ea1
+    mac-server: 71b1e006-b777-4edb-854e-f0a47120f793
+    embedding-service-vvz: 1abb55b1-0133-463f-b0b3-8d4d62bbc2e6
+    svo-chunker-vvz: 5f891e82-979d-4090-a902-61e2f2b6d99d
+    mcp-terminal: 8761539d-15e6-4509-b92e-c9c6ae1d182f
+    lmrs: 366b5e43-1b91-4368-85a7-d3b9327ade56   # identity only; who may call it — `laws.lmrs_only_through_macsc`
+  development:   # only as the target under test or a leased DEV dependency
+    ai-formforge-dev: 9fda7161-078a-4aea-a500-fc7a7565d7b5
+    ailogger-dev: 1d357c31-ff54-420d-81b8-91a763539864
+    code-analysis-server-vvz-dev: c5be63cd-d6d3-43ae-9cb4-a0a8a12d1209
+    ai-devlease-dev: ba284e1e-e006-4fd4-8827-8c8a99ef5a4d
+    mac-server-dev: 27cd247a-1cf4-4747-8d3b-75bb33c5f370
+    embedding-service-vvz-dev: fad06da2-63bc-45c7-8feb-37555d3d7ae3
+    svo-chunker-vvz-dev: 6e4806dc-c439-46ef-8f69-95f819aadae8
+    mcp-terminal-dev: 1a65f446-a5cd-42c0-8e9a-630b85bd13e8
+    mcp-proxy-next-dev: 43773a4a-69b2-48d0-9f9e-56d510d0716b
+    mwps-vvz-dev: 17ed9910-6601-4155-8d88-712793640e31
+  old_proxy_on_that_date:   # absent from `mcp-proxy-next` then; still look there first
+    mwps-vvz: 44a55233-a9a5-47ba-8c06-6f3d7156fbfb
+    onedrive-backup: a192596f-5e64-4bbe-8cdf-1146e0598243
+    science-assistant-vvz: cd397688-1ac4-4515-96b8-f030a90ddede
+    1csrv-postgres: 117a1cd6-1da7-4077-bdf2-48b63eba8c90
+    x509manager: 35aaaf4a-2aa0-4683-9410-81e07acc471e
+    x509manager-dev: 2dab72c8-9882-4d63-8397-5f9293af2da6

@@ -270,9 +270,9 @@ fleet_lines:
     dev_container: "name containers and network aliases `<service>` in PROD and `<service>-dev` in DEV, e.g. `embed` and `embed-dev`. The `-tmp*` suffix is retired. Match the certificate hostname, service URL and lease registration to the actual container name in `smart-assistant`. Keep the server id `<id>-dev` and `iddev` for DEV"
     lease_registration: "`register_service` with `unit` = `<container name>.service`, `containers` = that one container, `proxy_id` = its server id, `server_url` = `https://<container name>:<port>`; no systemd unit is needed, ai-devlease starts and stops the container itself"
   old_line:
-    state: "FROZEN — MCP Proxy `mcp-proxy`, port 3004; running only for the AI Logger, the Plan Manager and the Code Analysis Server; its former lease manager stays stopped"
+    state: "FROZEN — MCP Proxy `mcp-proxy`, port 3004; running only for the servers that are not registered in `mcp-proxy-next` yet; its former lease manager stays stopped"
     forbidden: "build, deploy, DEV installation, new registration, lease; stopping, restarting, changing or removing its containers"
-    work_calls: "`logger_exchange` still reaches the AI Logger, Plan Manager, doc-store and Code Analysis Server through `mcp-proxy`"
+    work_calls: "every call goes through `mcp-proxy-next` with the server found by UUID; `mcp-proxy` only for a server whose UUID is not registered there (`ops/server-access.yaml`)"
   build_gate: "a project that uses the adapter declares `mcp-proxy-adapter >= 12.0.0`; build.sh refuses a resolved adapter below 12 before anything is built"
   not_migrated: "a fleet service without a DEV installation on the new line = RED blocker reported with evidence, never the old line"
 
@@ -329,7 +329,7 @@ fleet_service_leases:
     e4: "`EXCLUSIVE_LOCK_ACTIVE` -32013 — a foreign redeploy or `deploy_start` is under way: wait and retry within the run's timeout, then report like E2/E3; for build.sh see `busy_poll`"
   forbidden: "direct `systemctl start|stop|restart` of a fleet unit or `docker start|stop|restart` of a fleet container from build.sh, the pipeline, an example or a manual step; a stop goes through `stop_service`; the own deploy restarts only its own unit inside its `deploy_start`/`deploy_finish` window"
   no_lease:
-    production: "`build.sh --dev no`, `PIPELINE_ENV=prod` runs and the production installations the work is registered in (`ailogger`, `ai-formforge`, `doc-store-vvz`, `code-analysis-server-vvz`, `mcp-proxy`) take no lease; the production pass proves its deployed service directly — MCP Proxy registration, `health` by its production proxy id, version = the build — and fails non-zero otherwise"
+    production: "`build.sh --dev no`, `PIPELINE_ENV=prod` runs and the production installations the work is registered in (`ailogger`, `ai-formforge`, `doc-store-vvz`, `code-analysis-server-vvz`, `mcp-proxy-next`) take no lease; the production pass proves its deployed service directly — MCP Proxy registration, `health` by its production proxy id, version = the build — and fails non-zero otherwise"
     production_only: "`lmrs`, `onedrive-backup`, `ai-devlease` and `science-assistant`, and every project with `dev_environment: none`, are never leased (lmrs only through macsc); their own build.sh proves its production deploy directly the same way; the ai-devlease pipeline never leases ai-devlease"
     library: a library deploys nothing; its examples that call fleet DEV services lease them like a pipeline; a server an example starts for itself is not leased
   pipeline_check: "named check `devlease_leases` in every pipeline that takes leases, against the live ai-devlease `status`: every required lease held by the run's holder before the first check, expiry moved forward after a renew, no lease of the holder left right after a GREEN run, a RED run and a SIGTERM-stopped run"

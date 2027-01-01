@@ -989,12 +989,16 @@ laws:
     Name PROD containers `<service>` and DEV containers `<service>-dev`; use the same names for
     network aliases. The `-tmp*` suffix is retired. OLD LINE — adapter
     below 12, MCP Proxy `mcp-proxy`, port 3004 — is FROZEN: it is no longer developed and keeps
-    running only because the AI Logger, the Plan Manager and the Code Analysis Server work on it. On the old
+    running only for the servers that are not registered in `mcp-proxy-next` yet. On the old
     line there is NO build, deploy, DEV installation, new registration or lease; its former lease
     manager stays stopped, and no project stops,
-    restarts, changes or removes a container of the old line. The WORK of `logger_exchange` — AI
-    Logger, Plan Manager, doc-store, Code Analysis Server — is still called through the old proxy
-    `mcp-proxy` until the user orders otherwise; this is work traffic, never a target under test.
+    restarts, changes or removes a container of the old line. EVERY call to a fleet
+    server goes through `mcp-proxy-next` (user, 2027-01-01). The server is identified by its UUID;
+    `server_id` with `copy_number` is only a readable label. Of several records with one UUID the
+    highest `copy_number` is called; when it does not answer, the others are tried until one works.
+    The old `mcp-proxy` is used only for a server whose UUID is not registered in
+    `mcp-proxy-next`. Before the first call to a server and after every failed call match
+    `server_access` and follow `ops/server-access.yaml`.
     A project that uses the adapter declares `mcp-proxy-adapter >= 12.0.0` and moves to it before
     its next build; `build.sh` refuses a resolved adapter below 12 before anything is built. A
     fleet service that has no DEV installation on the new line yet is a RED blocker reported with
@@ -1346,8 +1350,8 @@ laws:
     inside its `deploy_start`/`deploy_finish` window.
     (5) PRODUCTION AND EXCEPTIONS: ai-devlease leases DEV installations only. The production pass
     `build.sh --dev no`, a `PIPELINE_ENV=prod` run and the production installations the work is
-    registered in (`ailogger`, `ai-formforge`, `doc-store-vvz`, `code-analysis-server-vvz`, the one
-    `mcp-proxy`) take no lease; the production pass proves its deployed service directly —
+    registered in (`ailogger`, `ai-formforge`, `doc-store-vvz`, `code-analysis-server-vvz`,
+    `mcp-proxy-next`) take no lease; the production pass proves its deployed service directly —
     registration in the MCP Proxy, `health` by its production proxy id, version equal to the
     build — and a failure makes it exit non-zero. The production-only services `lmrs`,
     `onedrive-backup`, `ai-devlease` and `science-assistant` and every project with

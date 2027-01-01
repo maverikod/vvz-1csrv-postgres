@@ -32,7 +32,7 @@ No other contract, plan, project, context or tool read is allowed during startup
 
 # 1csrv-postgres - Codex operating contract
 
-**Prompts template:** `codex-prompts-v1` rev **1.7.122** (2026-12-27)
+**Prompts template:** `codex-prompts-v1` rev **1.7.125** (2027-01-01)
 
 This file is the entrypoint and is loaded automatically at session start.
 
@@ -61,7 +61,7 @@ Only `roles/triggers.yaml` classifies events and grants reads for every role. Tr
 
 These are PROHIBITIONS. You have NO discretion over them. You are NOT the exception.
 
-1. NEVER do anything before the two startup reads finish, and NEVER add a third startup read. Tool, server, endpoint or command discovery — loading a deferred tool, `help`, `search_commands`, `list_servers` — and memory lookup are actions too: they happen only after both reads AND after the matching event has been selected and its `orchestrator_reads` read; at session start that is `session_started`, whose card names the exact checkpoint endpoint, so at most that one command's help precedes the get.
+1. NEVER do anything before the two startup reads finish, and NEVER add a third startup read. Tool, server, endpoint or command discovery — loading a deferred tool, `help`, `search_commands`, `list_servers` — and memory lookup are actions too: they happen only after both reads AND after the matching event has been selected and its `orchestrator_reads` read; at session start that is `session_started`, whose card names the exact checkpoint endpoint, so at most one `list_servers` to find it by UUID and that one command's help precede the get.
 2. NEVER skip a trigger or open a file outside current `orchestrator_reads`.
 3. NEVER open agent-only reads to summarize, verify or prepare them for the agent.
 4. NEVER perform researcher, planner/planner_g/planner_t/planner_a below MRS, coder, tester, plan_checker or conscience work in the orchestrator session outside explicitly enabled `stupid_mode`.
