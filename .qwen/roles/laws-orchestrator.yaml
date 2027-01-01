@@ -440,8 +440,8 @@ laws:
     complexity); `factory-g` (`openai:qwen4-max`) is never a starting tier. Every
     `openai:qwen4-max` launch (`factory-g`/`factory-conscience`) runs only as a subagent with the
     user's explicit permission for that launch, and escalation into it requires the second failure
-    of the same item on DeepSeek (user 2026-12-09 «max запускать только если два раза не справился
-    deepseek», 2026-12-10 «макс должен запускаться только с разрешения пользователя как субагент»);
+    of the same item on DeepSeek (user 2026-12-09 «launch max only if deepseek has
+    failed twice», 2026-12-10 «max must be launched only with the user's permission, as a subagent»);
     a saved capsule's tier prescription or a subjective G-complexity estimate never bypasses the
     gate (`ops/model-selection.yaml` `max_launch_gate`). Without permission dispatch blocks and the
     orchestrator asks the user; a user-commanded stop is not a failure.

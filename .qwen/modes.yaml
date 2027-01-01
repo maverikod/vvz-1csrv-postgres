@@ -65,7 +65,7 @@ modes:
       No tier assignment and no verification ladder. Choose whatever model and effort the task
       warrants, delegate only when it genuinely helps, and say what you did.
   stupid_mode:
-    display_name: "Режим тупого"
+    display_name: "Stupid mode"
     gate: >-
       DECLARABLE ONLY after the user explicitly enables this mode. Qwen may not infer activation
       from impatience, cost, task size, an unavailable agent, or its own preference. Once enabled,
@@ -94,7 +94,7 @@ modes:
       - plans, documentation and other non-executable artifacts receive no model certification; report their evidence and leave acceptance to the user
     overrides: what `laws.stupid_mode` names, and nothing else
   no_logger_mode:
-    display_name: "Режим без логгера"
+    display_name: "No-logger mode"
     gate: >-
       DECLARABLE ONLY after the session model has reported a logger or session-issuer failure with
       its exact error and the user has explicitly confirmed this mode. Qwen may not infer

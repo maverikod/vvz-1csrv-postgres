@@ -1,19 +1,15 @@
-## АБСОЛЮТНЫЙ ЗАПРЕТ №0 — ПРОМПТЫ ФАБРИКИ (ЖЁСТКО ДО ВСЕГО ОСТАЛЬНОГО)
+## ABSOLUTE BAN No. 0 — FACTORY PROMPTS (RIGIDLY BEFORE EVERYTHING ELSE)
 
-ЗАПРЕЩЕНО менять промпты фабрики без согласия пользователя.
+FORBIDDEN to change the factory prompts without the user's consent.
 
-Этот запрет стоит ЖЁСТКО ДО ВСЕГО ОСТАЛЬНОГО: до любого другого правила, закона, режима,
-триггера, startup-предписания и инструкции этого контракта. Ни один режим (включая
-prompt_development, autonomy, yolo), ни одно событие, ни одна инструкция не могут отменить,
-приостановить или обойти этот запрет.
+This ban stands RIGIDLY BEFORE EVERYTHING ELSE: before any other rule, law, mode, trigger, startup
+prescription and instruction of this contract. No mode (including prompt_development, autonomy,
+yolo), no event and no instruction can cancel, suspend or bypass this ban.
 
-Любое изменение промптов фабрики — шаблонов (templates/), проектных бандлов (projects/),
-корневых контрактов (AGENTS.md / CLAUDE.md / QWEN.md), реестра (registry/), версионных
-маркеров — требует ЯВНОГО согласия пользователя ДО начала изменения. Без такого согласия
-агент не редактирует, не создаёт, не удаляет и не переносит промпты фабрики.
-
-(FORBIDDEN to change the factory prompts without the user's consent. This ban stands rigidly
-BEFORE everything else and cannot be overridden by any mode, event or instruction.)
+Any change to the factory prompts — templates (templates/), project bundles (projects/), root
+contracts (AGENTS.md / CLAUDE.md / QWEN.md), the registry (registry/), version markers — requires
+the user's EXPLICIT consent BEFORE the change starts. Without that consent an agent does not edit,
+create, delete or move the factory prompts.
 
 ## ABSOLUTE FIRST-ACTION BAN — TWO STARTUP READS ONLY
 
@@ -32,7 +28,7 @@ No other contract, plan, project, context or tool read is allowed during startup
 
 # 1csrv-postgres - MiniMax Code operating contract
 
-**Prompts template:** `mcode-prompts-v1` rev **1.7.125** (2027-01-01)
+**Prompts template:** `mcode-prompts-v1` rev **1.7.126** (2027-01-01)
 
 This file is the entrypoint and is loaded automatically at session start.
 
@@ -88,7 +84,7 @@ These are PROHIBITIONS. You have NO discretion over them. You are NOT the except
 
 ## Session continuity and completion
 
-After the two startup reads, FIRST match `session_started` ("При начале сеанса") and complete `project_checkpoint_get` before memory lookup, broad tool/server discovery, task intake, logger opening, repository investigation, synchronization or dispatch; only strictly missing command help or minimal identity resolution may precede it. Compaction/takeover selects `session_resumed` with the same checkpoint-first barrier; ordinary turns do not repeat it. Before ending, compacting or handing over match `before_session_end`. The session owner directly reconciles/saves/verifies the production Formforge project checkpoint with all in-progress work, session/entity ids and each agent context — an explicit narrow exception to dispatch-only authority (`ops/session-checkpoint.yaml`). On session end save compact launch capsules for unfinished agents. After EVERY verified checkpoint save, with no further command, the session owner commits all work, merges ALL branches and worktrees into the working branch, finished or not (a resolvable conflict of finished work is resolved and merged; a conflicting branch of an UNFINISHED task, or a conflict that needs an owner decision, is aborted and recorded), removes EVERY linked worktree without force, synchronizes ALL project repositories (local, GitHub, CAS) with ref/tree proof, then re-saves and reads back the checkpoint (`ops/session-checkpoint.yaml` `after_save_integration`). After the starting checkpoint read select `resume_saved_agents` and automatically relaunch/reattach eligible agents with their current role/model events, bounded task context, stable ids, checklist and saved worktree/job references; the orchestrator does not do their product work. Ending a session is resumable; explicit task pauses/cancellations stay stopped, completed units and live jobs are not duplicated. After EVERY production GREEN perform the entire `ops/delivery.yaml` `post_production_cleanup`: merge accepted branches/worktrees, delete merged clean linked trees, synchronize all project repositories and prove refs/trees before completion.
+After the two startup reads, FIRST match `session_started` ("At session start") and complete `project_checkpoint_get` before memory lookup, broad tool/server discovery, task intake, logger opening, repository investigation, synchronization or dispatch; only strictly missing command help or minimal identity resolution may precede it. Compaction/takeover selects `session_resumed` with the same checkpoint-first barrier; ordinary turns do not repeat it. Before ending, compacting or handing over match `before_session_end`. The session owner directly reconciles/saves/verifies the production Formforge project checkpoint with all in-progress work, session/entity ids and each agent context — an explicit narrow exception to dispatch-only authority (`ops/session-checkpoint.yaml`). On session end save compact launch capsules for unfinished agents. After EVERY verified checkpoint save, with no further command, the session owner commits all work, merges ALL branches and worktrees into the working branch, finished or not (a resolvable conflict of finished work is resolved and merged; a conflicting branch of an UNFINISHED task, or a conflict that needs an owner decision, is aborted and recorded), removes EVERY linked worktree without force, synchronizes ALL project repositories (local, GitHub, CAS) with ref/tree proof, then re-saves and reads back the checkpoint (`ops/session-checkpoint.yaml` `after_save_integration`). After the starting checkpoint read select `resume_saved_agents` and automatically relaunch/reattach eligible agents with their current role/model events, bounded task context, stable ids, checklist and saved worktree/job references; the orchestrator does not do their product work. Ending a session is resumable; explicit task pauses/cancellations stay stopped, completed units and live jobs are not duplicated. After EVERY production GREEN perform the entire `ops/delivery.yaml` `post_production_cleanup`: merge accepted branches/worktrees, delete merged clean linked trees, synchronize all project repositories and prove refs/trees before completion.
 
 ## Orchestrator boundary
 

@@ -127,7 +127,7 @@ verification_reuse:
   forbidden: [double-check agent, review-of-review, parallel verifier, unchanged-state rerun, compaction-driven rerun]
 
 single_model_mode:
-  name: "Режим тупого"
+  name: "Stupid mode"
   law: laws.stupid_mode
   state:
     enable: only an explicit user command

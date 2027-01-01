@@ -1,6 +1,6 @@
 # 1csrv-postgres — session continuity in the production Plan Manager (Formforge)
 # EVENT-SELECTED OPERATION CARD. Only roles/triggers.yaml selects this file.
-template_version: v1.7.125
+template_version: v1.7.126
 purpose: A different model or provider must be able to continue without the previous conversation.
 authority:
   - This card is loaded only by the current session_started, session_resumed or before_session_end event; agent continuation then selects resume_saved_agents.
@@ -38,7 +38,7 @@ save_sequence:
   - Then, with no further command, perform after_save_integration below: commit, merge ALL branches and worktrees (resolving resolvable conflicts of finished work), remove every linked worktree, synchronize all project repositories, run session_end_storage at actual session end, re-save and read back.
   - On service failure report the exact error and checkpoint as unsaved, preserve a project-local fallback, and register an actual service defect immediately under the service-bug rule; retry submission at first availability. Never report persistence without successful readback.
 after_save_integration:
-  rule: "user, 2026-12-03: «после сохранения контрольной точки ВСЕГДА делать коммиты, сливать ветки и деревья, если нет конфликтов между ними. Деревья ВСЕГДА удалять. И синхронизировать ВСЕ репо проекта»; merge scope, user 2026-12-03: «все. Если есть конфликты и задачи недовыполнены — не сливать. Если конфликты разрешимы или нет — сливать все». MANDATORY after EVERY verified checkpoint save of before_session_end, with no further command; it is the standing authorization for exactly these commits, merges, worktree removals and pushes."
+  rule: "user, 2026-12-03: «after saving the checkpoint ALWAYS make commits, merge branches and worktrees if there are no conflicts between them. ALWAYS remove the worktrees. And synchronize ALL repos of the project»; merge scope, user 2026-12-03: «all. If there are conflicts and the tasks are unfinished — do not merge. If the conflicts are resolvable or there are none — merge all». MANDATORY after EVERY verified checkpoint save of before_session_end, with no further command; it is the standing authorization for exactly these commits, merges, worktree removals and pushes."
   owner: the session owner performs it directly as a narrow git duty, like the checkpoint itself — no new product work; the one product edit is resolving a resolvable merge conflict of finished work under MERGE, delegated to a coder agent under the current role/model rules (done by the session owner only where the contract runs without an orchestrator); it runs after the save and readback, never instead of them
   steps:
     - "COMMIT: in the working checkout and in EVERY linked worktree of the project, commit all tracked changes and new non-ignored files of the work under `laws.commit_integrity` (hooks run, no model co-authorship, a hook refusal is a stop reported verbatim); secrets, certificates and keys are never committed — an untracked secret is copied to the authoritative checkout when absent there; ignored build and cache content is disposable"
@@ -58,7 +58,7 @@ session_end_storage:
     - Record per-site empty/missing results and any precise blocker in the final checkpoint. If a live, locked or unpreserved worktree remains, preserve it and mark cleanup for that site incomplete. Report exact failed command and error, without claiming complete cleanup.
 session_start:
   event: session_started
-  name: При начале сеанса
+  name: At session start
   scope: Once per new top-level project session, regardless of mode; spawned task units keep their assigned bounded context and send their context to the session owner.
   priority: FIRST project operation, before memory lookup, broad tool/server discovery, task_intake, logger creation, repository investigation, git/site synchronization, planning or dispatch.
   bootstrap: The root entrypoint and its two required startup reads finish first; this event then selects this card. No extra startup read is introduced. The factory needs only its self-contained root before the checkpoint read.

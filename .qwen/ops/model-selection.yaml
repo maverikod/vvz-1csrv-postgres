@@ -43,8 +43,8 @@ tiers:
 
 max_launch_gate:
   user_rules:
-    - "2026-12-09: «max запускать только если два раза не справился deepseek»"
-    - "2026-12-10: «макс должен запускаться только с разрешения пользователя как субагент»"
+    - "2026-12-09: «launch max only if deepseek has failed twice»"
+    - "2026-12-10: «max must be launched only with the user's permission, as a subagent»"
   rule: >-
     Every launch of `openai:qwen4-max` (tiers `factory-g` and `factory-conscience`) runs ONLY as
     a subagent and ONLY with the user's explicit permission for that launch. No dispatch event,
@@ -163,7 +163,7 @@ verification_reuse:
   forbidden: [double-check agent, review-of-review, parallel verifier, unchanged-state rerun, compaction-driven rerun]
 
 single_model_mode:
-  name: "Режим тупого"
+  name: "Stupid mode"
   law: laws.stupid_mode
   state:
     enable: only an explicit user command

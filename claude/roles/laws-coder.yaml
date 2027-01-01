@@ -317,8 +317,8 @@ laws:
     `main`, preserving everything on it, and `main` is pushed — the production dependencies are the same production-client
     declarations (`pipeline_environment` (4)); (b) the authoritative checkout is switched to `main` — under file_access cas, whose authoritative checkout is the one the Code Analysis Server indexes, a SEPARATE production clone of `main` outside the CAS watch directory is used instead, because the indexed checkout never leaves the working branch (`cas_index_is_dev`); (c)
     `build.sh --dev no` runs there — PRODUCTION IS BUILT ONLY FROM THE BRANCH `main` (user,
-    2026-11-25: "сборка прод только с ветки main. Т.е. сначала нужно слить локал или cas в main. И
-    только после этого запускать build"): steps (a) and (b) come FIRST, done by the model itself,
+    2026-11-25: "the production build is only from the main branch. That is, first local or cas must be merged
+    into main. And only after that run build"): steps (a) and (b) come FIRST, done by the model itself,
     and `build.sh --dev no` starts only after them; `build.sh` never merges, switches or pushes a
     branch, and before anything is built it REFUSES with an exact error and builds nothing when the
     current branch is not `main` (a detached HEAD, `local`, `cas` or any other branch), the tree is
@@ -343,10 +343,10 @@ laws:
     registration under `id`. Right after that, still on `main`, the model runs against production, in
     production mode, BY DEFAULT THE SAME NAMED CHECKS THAT WERE RUN AND GREEN IN DEV for this work
     — the affected named checks of the task, each as `python -m pipeline <name>` (user,
-    2026-11-25: "При переходе на прод по умолчанию те же проверки, что и в дев") — unless the
+    2026-11-25: "On the move to production, by default the same checks as in DEV") — unless the
     user's production command names another check set; the FULL PIPELINE against production runs
-    ONLY when the user's command names it (user, 2026-11-17: "прод полный прогон запускается
-    только по команде пользователя"), never on its own and never as a default. These are the only checks that ever target
+    ONLY when the user's command names it (user, 2026-11-17: "the full production run is
+    started only on the user's command"), never on its own and never as a default. These are the only checks that ever target
     production: the pipeline targets DEV by default and accepts the production target only on
     `main` (`PIPELINE_ENV=prod`) against the production installation that reports the version
     `build.sh --dev no` has just deployed. A RED production check is reported at once with its exact output; a rollback re-pulls the previous
@@ -425,8 +425,8 @@ laws:
     and the branch picks the `_DEV` or `_PROD` value in ONE module of the pipeline package. The file
     is the same on both branches, so a merge never changes the target. A hardcoded host, IP, port
     or URL in a check, example or fixture is a DEFECT. (3) DEPENDENCIES NAME PRODUCTION CLIENTS ONLY (user,
-    2026-12-03: «в зависимости ВСЕГДА брался прод клиент. Дев — только внутри родительского
-    проекта»): on EVERY branch a fleet service's client is declared by its production name
+    2026-12-03: «the production client is ALWAYS taken as a dependency. DEV — only inside the
+    parent project»): on EVERY branch a fleet service's client is declared by its production name
     `<client>`, never `<client>-dev`, at a version not lower than the production client the
     pipeline tested. `<client>-dev` exists only inside the service's own project — its DEV pass
     publishes it, its own pipeline uses its own code — and in any other project's declarations,
@@ -495,8 +495,8 @@ laws:
     run, named check or example that uses a fleet DEV service, and any start, stop or restart of a
     fleet DEV service, in every project]
     FLEET DEV SERVICES ARE BROUGHT UP, HELD AND REDEPLOYED ONLY THROUGH ai-devlease (user,
-    2026-11-18: "стандарт для build включал подъём и проверку работы сервисов"; 2026-11-19:
-    "Задействовать этот сервер в каждом пайплайне"). ai-devlease is the production-only lease
+    2026-11-18: "the standard for build included bringing the services up and checking that they work"; 2026-11-19:
+    "Use this server in every pipeline"). ai-devlease is the production-only lease
     manager of the fleet (MCP Proxy id `ai-devlease`, port 8014 on the
     host of `root@192.168.254.26`, `fleet_lines`): on a lease it starts the systemd unit of a registered DEV service and of every
     service it depends on, waits until each is READY — registered in the MCP Proxy, `health` by its
@@ -562,9 +562,9 @@ laws:
     run's holder holds every required lease before the first check, the expiry moves forward after
     a renew, and no lease of the holder is left right after a run that ended GREEN, one that ended
     RED and one stopped by SIGTERM.
-    (7) BUSY LEASE — `build.sh` QUEUES AND POLLS (user, 2026-11-25: "build.sh должен с интервалом
-    в 10 сек опрашивать сервер аренды, если аренда занята. Выход по таймауту через 3 часа"; user,
-    2026-11-26: "Ждать 900 с"): `deploy_start` is ALWAYS called with `wait_seconds` 900, the
+    (7) BUSY LEASE — `build.sh` QUEUES AND POLLS (user, 2026-11-25: "build.sh must poll the lease
+    server every 10 s if the lease is busy. Exit by timeout after 3 hours"; user,
+    2026-11-26: "Wait 900 s"): `deploy_start` is ALWAYS called with `wait_seconds` 900, the
     ai-devlease maximum, never 0. The client's request timeout for that call must be longer than
     `wait_seconds`; a project whose client timeout is shorter passes the largest value below it
     (doc-store: 600 under a 700 s timeout), still never 0. With `wait_seconds` above 0 ai-devlease
@@ -582,7 +582,7 @@ laws:
     (command, error code, blockers) and the time waited. Only a busy answer is polled — E1, E2,
     E3, `DEPLOY_VERIFY_FAILED` and every other refusal fail the pass at once. Another interval, a
     blind `sleep` instead of the call, an endless wait or an earlier give-up is a DEFECT.
-    (8) RELEASE AT ONCE (user, 2026-11-25: "Аренда обязана быть снята сразу после прогона"): a
+    (8) RELEASE AT ONCE (user, 2026-11-25: "The lease must be released right after the run"): a
     lease lives only as long as the run or pass that took it. The pipeline releases all its leases
     right after its last check and `build.sh` right after `deploy_finish` (on a first install,
     right after its verifying `acquire`) — before any summary, report, further build step or exit,

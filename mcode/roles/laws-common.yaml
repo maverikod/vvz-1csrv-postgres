@@ -85,7 +85,7 @@ laws:
     in-session product work or status-only reporting; do not duplicate live jobs or resume explicitly
     user-paused/cancelled units. AFTER EVERY VERIFIED SAVE of before_session_end (user, 2026-12-03),
     with no further command, the session owner commits all work, merges ALL branches and worktrees
-    into the working branch, finished or not (user, 2026-12-03: «сливать все»; a resolvable conflict
+    into the working branch, finished or not (user, 2026-12-03: «merge all»; a resolvable conflict
     of finished work is resolved and merged; a conflicting branch of an UNFINISHED task, or a conflict
     that needs an owner decision, is aborted and recorded),
     removes EVERY linked worktree without force, synchronizes ALL project repositories (local,
@@ -277,8 +277,8 @@ laws:
     `extract_superclass` — runs here in its fixed order, because no hand-written local edit
     performs that rewrite safely.
   no_dev_environment: >-
-    [active when variables.dev_environment=none] (user, 2026-12-03: «Для эмпирики и ассистента дев
-    не действует» — совсем без DEV.) The project has NO DEV at all: no DEV installation, no
+    [active when variables.dev_environment=none] (user, 2026-12-03: «For empirics and the assistant DEV
+    does not apply» — no DEV at all.) The project has NO DEV at all: no DEV installation, no
     `build.sh --dev yes` pass, no `-dev` artefact, no DEV database and no ai-devlease lease;
     `dev_prod` is `false`, and a service with this setting is also a production-only service.
     EVERY check, example and pipeline run — against the project's own server and against every
@@ -292,8 +292,8 @@ laws:
     another project's production service beyond what its documented API intends. Only the user
     changes `dev_environment`.
   github_only_sync: >-
-    [active when variables.repo_sync=github_only] (user, 2026-12-03: «режим, в котором по
-    правилам идут только коммиты и пуш на гитхаб. Синхронизации с локальными репо нет».) The work
+    [active when variables.repo_sync=github_only] (user, 2026-12-03: «a mode in which
+    by the rules only commits and a push to GitHub happen. There is no synchronization with local repos».) The work
     site is the registered CAS project and its branch `cas` (`variables.cas_branch`) is the LEADING
     branch; the profile is `cas_mode`. EVERY rule that demands a synchronization, an exchange, a
     two-site merge or a sync of all project repositories — `two_site_sync`,
@@ -460,8 +460,8 @@ laws:
     [APPLIES AFTER THIS CARD IS EVENT-SELECTED: any code, setting, dependency, check, example,
     pipeline, script, agent tool call or manual command that would reach the lmrs model server,
     in every project]
-    NOBODY CALLS lmrs DIRECTLY, IN ANY SITUATION (user, 2026-11-17: "запрети прямое обращение к
-    lmrs в любых ситуациях. Только через macsc"). Every request to the lmrs models goes ONLY
+    NOBODY CALLS lmrs DIRECTLY, IN ANY SITUATION (user, 2026-11-17: "forbid calling lmrs directly
+    in any situation. Only through macsc"). Every request to the lmrs models goes ONLY
     through macsc — the Model Access Core server of project `model-access-core` (`mac-server`;
     `mac-server-dev` for a caller under development) — and macsc's own client. Forbidden
     everywhere else: installing or importing `lmrs-client` or any lmrs client code; an lmrs URL,
